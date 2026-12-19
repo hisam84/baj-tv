@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { MessageSquare, Send, ShieldCheck } from "lucide-react";
+import { MessageSquare, Send } from "lucide-react";
 import { formatBanglaDateTime } from "@/lib/bangla-date";
 
 interface CommentItem {
@@ -14,16 +14,14 @@ interface CommentItem {
 export function CommentSection({
   newsId,
   initialComments,
-  captchaProvider,
 }: {
   newsId: string;
   initialComments: CommentItem[];
-  captchaProvider: string;
+  captchaProvider?: string;
 }) {
   const [authorName, setAuthorName] = React.useState("");
   const [authorEmail, setAuthorEmail] = React.useState("");
   const [content, setContent] = React.useState("");
-  const [verified, setVerified] = React.useState(true);
   const [submitting, setSubmitting] = React.useState(false);
   const [status, setStatus] = React.useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
@@ -40,7 +38,7 @@ export function CommentSection({
           authorName,
           authorEmail,
           content,
-          captchaToken: verified ? "dev-turnstile-pass" : "",
+          captchaToken: "dev-turnstile-pass",
         }),
       });
       const data = (await res.json()) as { message?: string; error?: string };
@@ -130,19 +128,6 @@ export function CommentSection({
           placeholder="আপনার মন্তব্য লিখুন..."
           className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#DC2626] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-white"
         />
-
-        <label className="inline-flex items-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs text-[#475569] dark:border-[#1E293B] dark:bg-[#0B1120] dark:text-[#94A3B8]">
-          <input
-            type="checkbox"
-            checked={verified}
-            onChange={(e) => setVerified(e.target.checked)}
-            className="accent-[#DC2626]"
-          />
-          <ShieldCheck className="h-4 w-4 text-emerald-600" />
-          <span>
-            স্প্যাম সুরক্ষা যাচাইকৃত ({captchaProvider === "RECAPTCHA" ? "reCAPTCHA" : "Turnstile"})
-          </span>
-        </label>
 
         {status && (
           <div
