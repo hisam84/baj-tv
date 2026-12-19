@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "build:vercel": "prisma generate --schema=prisma/schema.postgresql.prisma && next build",
+    "build:vercel": "prisma generate --schema=prisma/schema.postgresql.prisma && prisma db push --schema=prisma/schema.postgresql.prisma --skip-generate && tsx prisma/seed.ts && next build",
     "start": "next start",
     "lint": "eslint"
   },
