@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, Search, X, Calendar, ChevronDown } from "lucide-react";
+import { Menu, Search, X, Calendar, ChevronDown, LogIn } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
 export interface NavItem {
@@ -212,6 +212,14 @@ export function PublicHeader({
                     className="block rounded-lg px-3 py-2 text-sm text-[#64748B] hover:text-[#DC2626] dark:text-[#94A3B8]"
                   >
                     অনুসন্ধান
+                  </Link>
+                  <Link
+                    href="/admin/login"
+                    onClick={() => setDrawerOpen(false)}
+                    className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#DC2626] dark:bg-[#DC2626] dark:hover:bg-[#B91C1C]"
+                  >
+                    <LogIn className="h-4 w-4" />
+                    লগইন
                   </Link>
                 </li>
               </ul>
