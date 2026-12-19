@@ -82,7 +82,7 @@ export default function AdminMediaPage() {
 
       if (res.ok && res.data.stats) {
         setUploadMsg(
-          `Optimized to WebP (13% Watermarked): ${formatBytes(res.data.stats.originalBytes)} → ${formatBytes(
+          `Optimized to WebP (15% Watermarked): ${formatBytes(res.data.stats.originalBytes)} → ${formatBytes(
             res.data.stats.sizeBytes
           )} (${res.data.stats.savedPercent}% saved)`
         );

@@ -55,7 +55,7 @@ async function getServerLogoBuffer(): Promise<Buffer | null> {
 async function buildCenteredWatermarkOverlay(
   targetWidth: number,
   targetHeight: number,
-  opacity = 0.13
+  opacity = 0.15
 ): Promise<OverlayOptions | null> {
   const logoBuf = await getServerLogoBuffer();
   if (!logoBuf) return null;
@@ -130,7 +130,7 @@ export async function saveUploadedImage(
     const overlay = await buildCenteredWatermarkOverlay(
       preMeta.info.width,
       preMeta.info.height,
-      0.13
+      0.15
     );
     if (overlay) {
       pipeline = sharp(preMeta.data).composite([overlay]);

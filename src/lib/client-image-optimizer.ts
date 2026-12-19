@@ -138,7 +138,7 @@ export async function optimizeImageForUpload(
       onStage?.({
         stage: "watermarking",
         percent: 45,
-        label: "১৩% ওয়াটারমার্ক বসছে...",
+        label: "১৫% ওয়াটারমার্ক বসছে...",
         previewUrl: rawPreviewUrl,
       });
 
@@ -150,7 +150,7 @@ export async function optimizeImageForUpload(
       const y = (targetH - logoH) / 2;
 
       ctx.save();
-      ctx.globalAlpha = 0.13;
+      ctx.globalAlpha = 0.15;
       ctx.drawImage(logoImg, x, y, logoW, logoH);
       ctx.restore();
       appliedWatermark = true;

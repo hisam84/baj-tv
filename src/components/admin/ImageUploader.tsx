@@ -172,7 +172,7 @@ export function ImageUploader({
           {uploading
             ? stageLabel || "Optimizing & uploading WebP..."
             : watermark
-            ? "Click to upload (Auto 13% Watermark + WebP)"
+            ? "Click to upload (Auto 15% Watermark + WebP)"
             : "Click to upload (any size → auto WebP)"}
         </button>
       )}
