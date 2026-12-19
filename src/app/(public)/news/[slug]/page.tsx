@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { decodeSlug } from "@/lib/slug";
 import { formatBanglaDateTime, toBanglaDigits } from "@/lib/bangla-date";
 import { getCaptchaConfig } from "@/lib/captcha";
-import { sanitizeHtml } from "@/lib/settings";
+import { getSeoSettings, sanitizeHtml } from "@/lib/settings";
+import { getSiteBaseUrl, resolveAbsoluteUrl } from "@/lib/site-url";
 import { NewsCard } from "@/components/frontend/NewsCard";
 import { PrintShareBar } from "@/components/frontend/PrintShareBar";
 import { CommentSection } from "@/components/frontend/CommentSection";
@@ -25,16 +26,64 @@ export async function generateMetadata({
   const decoded = decodeSlug(slug);
   const article = await prisma.news.findUnique({
     where: { slug: decoded },
-    select: { title: true, metaTitle: true, metaDescription: true, excerpt: true, featuredImage: true },
+    select: {
+      id: true,
+      slug: true,
+      title: true,
+      metaTitle: true,
+      metaDescription: true,
+      excerpt: true,
+      featuredImage: true,
+      publishedAt: true,
+      updatedAt: true,
+    },
   });
   if (!article) return { title: "সংবাদ পাওয়া যায়নি" };
+
+  const baseUrl = getSiteBaseUrl();
+  const articleUrl = `${baseUrl}/news/${encodeURIComponent(article.slug)}`;
+  const title = article.metaTitle || article.title;
+  const description = article.metaDescription || article.excerpt || undefined;
+
+  let ogImageUrl: string;
+  const rawImg = article.featuredImage?.trim() || "";
+  if (rawImg.startsWith("data:")) {
+    ogImageUrl = `${baseUrl}/og/news/${article.id}?v=${article.updatedAt.getTime()}`;
+  } else if (rawImg) {
+    ogImageUrl = resolveAbsoluteUrl(rawImg, baseUrl);
+  } else {
+    const seo = await getSeoSettings();
+    ogImageUrl = seo.ogImage
+      ? resolveAbsoluteUrl(seo.ogImage, baseUrl)
+      : resolveAbsoluteUrl("/logo.png", baseUrl);
+  }
+
   return {
-    title: article.metaTitle || article.title,
-    description: article.metaDescription || article.excerpt || undefined,
+    title,
+    description,
+    alternates: {
+      canonical: articleUrl,
+    },
     openGraph: {
-      title: article.title,
-      description: article.excerpt || undefined,
-      images: article.featuredImage ? [article.featuredImage] : undefined,
+      type: "article",
+      url: articleUrl,
+      siteName: "বাজ টিভি (Baj TV)",
+      title,
+      description,
+      publishedTime: article.publishedAt?.toISOString(),
+      modifiedTime: article.updatedAt.toISOString(),
+      images: [
+        {
+          url: ogImageUrl,
+          alt: article.title,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [ogImageUrl],
     },
   };
 }

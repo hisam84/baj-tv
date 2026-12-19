@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { getSiteBaseUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const hindSiliguri = Hind_Siliguri({
@@ -18,6 +19,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteBaseUrl()),
   title: {
     default: "বাজ টিভি (Baj TV) — বাংলাদেশের বিশ্বস্ত অনলাইন সংবাদ মাধ্যম",
     template: "%s | বাজ টিভি",
