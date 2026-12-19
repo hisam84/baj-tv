@@ -82,6 +82,9 @@ export interface PhotocardData {
   showDate: boolean;
   showCta: boolean;
   imageUrl: string;
+  imageZoom?: number;
+  imageOffsetX?: number;
+  imageOffsetY?: number;
   logoUrl: string;
   logoPosition: PhotocardLogoPosition;
   primaryColor: string;
@@ -238,6 +241,27 @@ function isLightColor(hex: string): boolean {
   return lum > 0.65;
 }
 
+function renderBgImageSvg(
+  imgHref: string,
+  boxW: number,
+  boxH: number,
+  data: PhotocardData,
+  extraAttr = ""
+): string {
+  if (!imgHref) return "";
+  const zoom = Math.max(1, Math.min(3, data.imageZoom ?? 1));
+  const ox = data.imageOffsetX ?? 0;
+  const oy = data.imageOffsetY ?? 0;
+  const scaledW = boxW * zoom;
+  const scaledH = boxH * zoom;
+  const x = (boxW - scaledW) / 2 + (ox / 100) * boxW;
+  const y = (boxH - scaledH) / 2 + (oy / 100) * boxH;
+
+  return `<svg x="0" y="0" width="${boxW}" height="${boxH}" overflow="hidden">
+    <image href="${escapeXml(imgHref)}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${scaledW.toFixed(1)}" height="${scaledH.toFixed(1)}" preserveAspectRatio="xMidYMid slice"${extraAttr ? ` ${extraAttr}` : ""}/>
+  </svg>`;
+}
+
 function renderCornerLogoSvg(data: PhotocardData, width: number): string {
   if (!data.showBrand || !data.logoUrl) return "";
   const logoH = 112;
@@ -307,13 +331,13 @@ export function buildPhotocardSvg(data: PhotocardData): string {
 
   <!-- Full bleed background image -->
   <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>` : ""}
+  ${renderBgImageSvg(imgHref, width, height, data)}
   <rect width="${width}" height="${height}" fill="url(#top-vignette)"/>
   ${renderCornerLogoSvg(data, width)}
 
   <!-- Frosted Glass Card Layer -->
   <g clip-path="url(#glass-card-clip)">
-    ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" filter="url(#glass-blur)"/>` : ""}
+    ${renderBgImageSvg(imgHref, width, height, data, 'filter="url(#glass-blur)"')}
     <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" fill="url(#glass-tint)"/>
   </g>
   <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="28" ry="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
@@ -393,7 +417,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
 
   <!-- Photo & gradient fade -->
   <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="1020" preserveAspectRatio="xMidYMid slice"/>` : ""}
+  ${renderBgImageSvg(imgHref, width, 1020, data)}
   <rect width="${width}" height="${height}" fill="url(#framed-grad)"/>
 
   <!-- Subtle bottom corner grid overlays -->
@@ -476,7 +500,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <rect width="${width}" height="${height}" fill="${surface}"/>
 
   <!-- Top Editorial Photo -->
-  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="790" preserveAspectRatio="xMidYMid slice"/>` : ""}
+  ${renderBgImageSvg(imgHref, width, 790, data)}
   <rect x="0" y="0" width="${width}" height="790" fill="url(#editorial-fade)"/>
 
   <!-- Corner Logo -->

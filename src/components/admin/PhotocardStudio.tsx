@@ -86,6 +86,9 @@ export function PhotocardStudio({
     showDate: true,
     showCta: true,
     imageUrl: firstNews?.featuredImage || "",
+    imageZoom: 1,
+    imageOffsetX: 0,
+    imageOffsetY: 0,
     logoUrl: "/logo.png",
     logoPosition: "top-right",
     primaryColor: PHOTOCARD_PRESETS[0].primary,
@@ -100,6 +103,12 @@ export function PhotocardStudio({
   const [exporting, setExporting] = React.useState<"svg" | "png" | null>(null);
   const [mobileTab, setMobileTab] = React.useState<MobileTab>("template");
   const [previewExpanded, setPreviewExpanded] = React.useState(false);
+  const dragRef = React.useRef<{
+    startX: number;
+    startY: number;
+    origX: number;
+    origY: number;
+  } | null>(null);
 
   const bgFileRef = React.useRef<HTMLInputElement>(null);
   const logoFileRef = React.useRef<HTMLInputElement>(null);
@@ -152,6 +161,9 @@ export function PhotocardStudio({
       category: item.categoryName || prev.category,
       dateText: item.dateText || prev.dateText,
       imageUrl: item.featuredImage || prev.imageUrl,
+      imageZoom: 1,
+      imageOffsetX: 0,
+      imageOffsetY: 0,
     }));
   };
 
@@ -272,7 +284,37 @@ export function PhotocardStudio({
               className="flex cursor-pointer items-center justify-center rounded-lg bg-[#F1F5F9] p-2 sm:p-3 lg:cursor-default lg:p-5"
             >
               <div
-                className={`overflow-hidden rounded-lg shadow-lg transition-all [&>svg]:block ${
+                onPointerDown={(e) => {
+                  if (!data.imageUrl) return;
+                  dragRef.current = {
+                    startX: e.clientX,
+                    startY: e.clientY,
+                    origX: data.imageOffsetX ?? 0,
+                    origY: data.imageOffsetY ?? 0,
+                  };
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                }}
+                onPointerMove={(e) => {
+                  if (!dragRef.current) return;
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  const dxPct = ((e.clientX - dragRef.current.startX) / Math.max(1, rect.width)) * 100;
+                  const dyPct = ((e.clientY - dragRef.current.startY) / Math.max(1, rect.height)) * 100;
+                  setData((prev) => ({
+                    ...prev,
+                    imageOffsetX: Math.max(-50, Math.min(50, Math.round(dragRef.current!.origX + dxPct))),
+                    imageOffsetY: Math.max(-50, Math.min(50, Math.round(dragRef.current!.origY + dyPct))),
+                  }));
+                }}
+                onPointerUp={() => {
+                  dragRef.current = null;
+                }}
+                onPointerCancel={() => {
+                  dragRef.current = null;
+                }}
+                title={data.imageUrl ? "Drag to adjust photo position" : undefined}
+                className={`overflow-hidden rounded-lg shadow-lg transition-all [&>svg]:block touch-none ${
+                  data.imageUrl ? "lg:cursor-grab lg:active:cursor-grabbing" : ""
+                } ${
                   previewExpanded
                     ? "[&>svg]:max-h-[55dvh] [&>svg]:w-auto [&>svg]:max-w-full"
                     : "[&>svg]:h-[260px] [&>svg]:w-auto [&>svg]:max-w-full lg:w-full lg:max-w-[460px] lg:[&>svg]:h-auto lg:[&>svg]:w-full"
@@ -470,12 +512,90 @@ export function PhotocardStudio({
                     className="hidden"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
-                      if (file) readFileAsDataUrl(file, (u) => update("imageUrl", u));
+                      if (file) {
+                        readFileAsDataUrl(file, (u) =>
+                          setData((prev) => ({
+                            ...prev,
+                            imageUrl: u,
+                            imageZoom: 1,
+                            imageOffsetX: 0,
+                            imageOffsetY: 0,
+                          }))
+                        );
+                      }
                       e.target.value = "";
                     }}
                   />
                 </div>
               </div>
+
+              {/* Photo Zoom & Position */}
+              {data.imageUrl && (
+                <div className="space-y-2 border-t border-[#F1F5F9] pt-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-medium text-[#64748B]">
+                      Photo Zoom &amp; Adjust
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setData((prev) => ({
+                          ...prev,
+                          imageZoom: 1,
+                          imageOffsetX: 0,
+                          imageOffsetY: 0,
+                        }))
+                      }
+                      className="text-[11px] font-medium text-[#DC2626] hover:underline"
+                    >
+                      Reset
+                    </button>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="flex items-center gap-2 text-[11px] text-[#475569]">
+                      <span className="w-12 shrink-0">Zoom</span>
+                      <input
+                        type="range"
+                        min={1}
+                        max={2.5}
+                        step={0.05}
+                        value={data.imageZoom ?? 1}
+                        onChange={(e) => update("imageZoom", Number(e.target.value))}
+                        className="flex-1 accent-[#0F172A]"
+                      />
+                      <span className="w-10 text-right font-en text-[11px] text-[#64748B]">
+                        {Math.round((data.imageZoom ?? 1) * 100)}%
+                      </span>
+                    </label>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <label className="flex items-center gap-1.5 text-[11px] text-[#475569]">
+                        <span className="w-6 shrink-0">X</span>
+                        <input
+                          type="range"
+                          min={-50}
+                          max={50}
+                          step={1}
+                          value={data.imageOffsetX ?? 0}
+                          onChange={(e) => update("imageOffsetX", Number(e.target.value))}
+                          className="w-full accent-[#0F172A]"
+                        />
+                      </label>
+                      <label className="flex items-center gap-1.5 text-[11px] text-[#475569]">
+                        <span className="w-6 shrink-0">Y</span>
+                        <input
+                          type="range"
+                          min={-50}
+                          max={50}
+                          step={1}
+                          value={data.imageOffsetY ?? 0}
+                          onChange={(e) => update("imageOffsetY", Number(e.target.value))}
+                          className="w-full accent-[#0F172A]"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              )}
 
               {/* Brand Logo & Position */}
               <div className="space-y-1.5 border-t border-[#F1F5F9] pt-3">
