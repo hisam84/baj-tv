@@ -140,15 +140,53 @@ function wrapWords(text: string, maxCharsPerLine: number, maxLines = 4): string[
     if (candidate.length > maxCharsPerLine && current) {
       lines.push(current);
       current = w;
-      if (lines.length === maxLines - 1) break;
     } else {
       current = candidate;
     }
   }
-  const usedWords = lines.join(" ").split(/\s+/).filter(Boolean).length;
-  const remaining = words.slice(usedWords).join(" ");
-  if (remaining) lines.push(remaining);
-  return lines.slice(0, maxLines);
+  if (current) lines.push(current);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines - 1);
+  kept.push(lines.slice(maxLines - 1).join(" "));
+  return kept;
+}
+
+function fitHeadline(
+  text: string,
+  baseFontSize: number,
+  baseCharsPerLine: number
+): { lines: string[]; fontSize: number; lineHeight: number } {
+  const len = text.trim().length;
+  let fontSize = baseFontSize;
+  let charsPerLine = baseCharsPerLine;
+  let maxLines = 3;
+
+  if (len > 110) {
+    fontSize = Math.round(baseFontSize * 0.7);
+    charsPerLine = Math.round(baseCharsPerLine * 1.45);
+    maxLines = 4;
+  } else if (len > 75) {
+    fontSize = Math.round(baseFontSize * 0.8);
+    charsPerLine = Math.round(baseCharsPerLine * 1.28);
+    maxLines = 4;
+  } else if (len > 55) {
+    fontSize = Math.round(baseFontSize * 0.9);
+    charsPerLine = Math.round(baseCharsPerLine * 1.12);
+    maxLines = 4;
+  }
+
+  let lines = wrapWords(text, charsPerLine, maxLines);
+  if (lines.length === maxLines && lines[maxLines - 1].length > charsPerLine + 6) {
+    fontSize = Math.round(fontSize * 0.88);
+    charsPerLine = Math.round(charsPerLine * 1.16);
+    lines = wrapWords(text, charsPerLine, maxLines + 1);
+  }
+
+  return {
+    lines,
+    fontSize,
+    lineHeight: Math.round(fontSize * 1.32),
+  };
 }
 
 /**
@@ -238,8 +276,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
     const cardY = 748;
     const cardW = width - 104;
     const cardH = 548;
-    const lines = wrapWords(data.headline, 26, 3);
-    const lineHeight = 82;
+    const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 60, 26);
     const headlineStartY =
       lines.length <= 2 ? cardY + 240 : lines.length === 3 ? cardY + 205 : cardY + 185;
     const headlineColor = isPrimaryLight ? "#0F172A" : data.textColor;
@@ -295,7 +332,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   }
 
   <!-- Headline -->
-  <text font-family="${fontStack}" font-weight="700" font-size="60" fill="${headlineColor}" text-anchor="start">
+  <text font-family="${fontStack}" font-weight="700" font-size="${fontSize}" fill="${headlineColor}" text-anchor="start">
     ${lines
       .map(
         (line, i) =>
@@ -323,12 +360,11 @@ export function buildPhotocardSvg(data: PhotocardData): string {
 
   // Template 2: Framed Gradient (4:5 Portrait)
   if (data.template === "framed") {
-    const lines = wrapWords(data.headline, 26, 3);
-    const lineHeight = 78;
+    const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 58, 26);
     const boxX = 64;
     const boxY = lines.length >= 3 ? 756 : 792;
     const boxW = width - 128;
-    const boxH = lines.length >= 3 ? 306 : 248;
+    const boxH = lines.length >= 4 ? 330 : lines.length === 3 ? 306 : 248;
     const textStartY =
       lines.length === 1
         ? boxY + 142
@@ -383,7 +419,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="4" fill="${rgba(data.primaryColor, 0.25)}" stroke="${strokeColor}" stroke-width="3"/>
 
   <!-- Centered Headline -->
-  <text font-family="${fontStack}" font-weight="700" font-size="58" fill="${fg}" text-anchor="middle">
+  <text font-family="${fontStack}" font-weight="700" font-size="${fontSize}" fill="${fg}" text-anchor="middle">
     ${lines
       .map(
         (line, i) =>
@@ -419,9 +455,8 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   const isSurfLight = isLightColor(surface);
   const headlineCol = isSurfLight ? "#0F172A" : "#FFFFFF";
   const metaCol = isSurfLight ? "#334155" : "#CBD5E1";
-  const lines = wrapWords(data.headline, 24, 3);
-  const lineHeight = 84;
-  const headlineStartY = lines.length <= 2 ? 930 : 895;
+  const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 64, 24);
+  const headlineStartY = lines.length <= 2 ? 930 : lines.length === 3 ? 895 : 875;
   const ctaText = data.ctaText.trim() || "বিস্তারিত কমেন্টে";
   const ctaW = Math.max(240, Math.min(380, ctaText.length * 17 + 72));
   const dividerY = 1236;
@@ -468,7 +503,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   }
 
   <!-- Bold Headline -->
-  <text font-family="${fontStack}" font-weight="700" font-size="64" fill="${headlineCol}" text-anchor="middle">
+  <text font-family="${fontStack}" font-weight="700" font-size="${fontSize}" fill="${headlineCol}" text-anchor="middle">
     ${lines
       .map(
         (line, i) =>
