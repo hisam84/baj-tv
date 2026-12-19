@@ -1,7 +1,7 @@
 import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
-import sharp from "sharp";
+import sharp, { type OverlayOptions } from "sharp";
 
 const UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
 // High safety ceiling so large camera originals of any practical size are optimized smoothly
@@ -56,7 +56,7 @@ async function buildCenteredWatermarkOverlay(
   targetWidth: number,
   targetHeight: number,
   opacity = 0.13
-): Promise<sharp.OverlayOptions | null> {
+): Promise<OverlayOptions | null> {
   const logoBuf = await getServerLogoBuffer();
   if (!logoBuf) return null;
 
