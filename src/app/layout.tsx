@@ -24,6 +24,11 @@ export const metadata: Metadata = {
   },
   description:
     "জাতীয়, রাজনীতি, আন্তর্জাতিক, অর্থনীতি, খেলাধুলা, বিনোদন ও তথ্যপ্রযুক্তির সর্বশেষ ও নির্ভরযোগ্য সংবাদ পড়ুন বাজ টিভিতে।",
+  icons: {
+    icon: "/logo.png",
+    shortcut: "/logo.png",
+    apple: "/logo.png",
+  },
 };
 
 export default function RootLayout({
