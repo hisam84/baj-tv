@@ -65,15 +65,6 @@ export function PublicHeader({
           {/* Brand Row */}
           <div className="flex h-16 items-center justify-between gap-4 sm:h-20">
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setDrawerOpen(true)}
-                aria-label="মেনু খুলুন"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-[#E2E8F0] text-[#0F172A] lg:hidden dark:border-[#1E293B] dark:text-[#F1F5F9]"
-              >
-                <Menu className="h-5 w-5" />
-              </button>
-
               <Link href="/" className="flex items-center gap-2.5 group">
                 <img
                   src="/logo.png"
@@ -114,8 +105,16 @@ export function PublicHeader({
 
       {/* Sticky Category Nav */}
       <nav className="sticky top-0 z-40 border-b border-[#E2E8F0] bg-white/95 backdrop-blur dark:border-[#1E293B] dark:bg-[#0B1120]/95">
-        <div className="mx-auto max-w-7xl px-4">
-          <ul className="no-scrollbar flex items-center gap-1 overflow-x-auto py-1">
+        <div className="mx-auto flex max-w-7xl items-center gap-2 px-4">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="মেনু খুলুন"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] text-[#0F172A] transition hover:border-[#DC2626]/40 hover:text-[#DC2626] lg:hidden dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#F1F5F9]"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <ul className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto py-1">
             {navItems.map((item) => {
               const decodedPath = (() => {
                 try {
