@@ -114,7 +114,7 @@ export function PublicHeader({
           >
             <Menu className="h-5 w-5" />
           </button>
-          <ul className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto py-1">
+          <ul className="no-scrollbar flex flex-1 items-center gap-1 overflow-x-auto py-1 lg:overflow-visible">
             {navItems.map((item) => {
               const decodedPath = (() => {
                 try {
