@@ -1,0 +1,539 @@
+export type PhotocardTemplateId = "glass" | "framed" | "editorial";
+
+export interface PhotocardPreset {
+  id: string;
+  name: string;
+  primary: string;
+  accent: string;
+  text: string;
+  cardBg: string;
+  badgeText: string;
+}
+
+export const PHOTOCARD_PRESETS: PhotocardPreset[] = [
+  {
+    id: "baj-crimson",
+    name: "Baj Crimson",
+    primary: "#0F172A",
+    accent: "#DC2626",
+    text: "#FFFFFF",
+    cardBg: "#FFFFFF",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "slate-gold",
+    name: "Slate Gold",
+    primary: "#2B4657",
+    accent: "#F5C518",
+    text: "#FFFFFF",
+    cardBg: "#F8FAFC",
+    badgeText: "#0F172A",
+  },
+  {
+    id: "royal-ocean",
+    name: "Royal Ocean",
+    primary: "#0B3B8C",
+    accent: "#FACC15",
+    text: "#FFFFFF",
+    cardBg: "#FFFFFF",
+    badgeText: "#0F172A",
+  },
+  {
+    id: "emerald-press",
+    name: "Emerald Press",
+    primary: "#064E3B",
+    accent: "#34D399",
+    text: "#FFFFFF",
+    cardBg: "#F8FAFC",
+    badgeText: "#064E3B",
+  },
+  {
+    id: "deep-indigo",
+    name: "Deep Indigo",
+    primary: "#1E1B4B",
+    accent: "#FB7185",
+    text: "#FFFFFF",
+    cardBg: "#FFFFFF",
+    badgeText: "#FFFFFF",
+  },
+  {
+    id: "classic-light",
+    name: "Classic Light",
+    primary: "#FFFFFF",
+    accent: "#DC2626",
+    text: "#0F172A",
+    cardBg: "#FFFFFF",
+    badgeText: "#FFFFFF",
+  },
+];
+
+export type PhotocardLogoPosition = "top-left" | "top-right";
+
+export interface PhotocardData {
+  template: PhotocardTemplateId;
+  headline: string;
+  highlight: string;
+  category: string;
+  dateText: string;
+  ctaText: string;
+  brandName: string;
+  showBrand: boolean;
+  showCategory: boolean;
+  showDate: boolean;
+  showCta: boolean;
+  imageUrl: string;
+  logoUrl: string;
+  logoPosition: PhotocardLogoPosition;
+  primaryColor: string;
+  accentColor: string;
+  textColor: string;
+  badgeTextColor: string;
+  surfaceBgColor: string;
+}
+
+export function getTemplateDimensions(_template: PhotocardTemplateId): {
+  width: number;
+  height: number;
+  label: string;
+} {
+  return { width: 1080, height: 1350, label: "1080 × 1350 (4:5)" };
+}
+
+function escapeXml(str: string): string {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace("#", "").trim();
+  const full =
+    clean.length === 3
+      ? clean
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : clean.padEnd(6, "0").slice(0, 6);
+  const num = parseInt(full, 16);
+  if (Number.isNaN(num)) return { r: 15, g: 23, b: 42 };
+  return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+}
+
+function rgba(hex: string, alpha: number): string {
+  const { r, g, b } = hexToRgb(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/**
+ * Simple word wrapper tuned for Bengali + English headline typography.
+ */
+function wrapWords(text: string, maxCharsPerLine: number, maxLines = 4): string[] {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [""];
+  const lines: string[] = [];
+  let current = "";
+  for (const w of words) {
+    const candidate = current ? `${current} ${w}` : w;
+    if (candidate.length > maxCharsPerLine && current) {
+      lines.push(current);
+      current = w;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      current = candidate;
+    }
+  }
+  const usedWords = lines.join(" ").split(/\s+/).filter(Boolean).length;
+  const remaining = words.slice(usedWords).join(" ");
+  if (remaining) lines.push(remaining);
+  return lines.slice(0, maxLines);
+}
+
+/**
+ * Splits a headline line into plain and highlighted tspans when the highlight phrase appears.
+ */
+function renderHighlightedLine(
+  line: string,
+  highlight: string,
+  highlightColor: string
+): string {
+  const h = highlight.trim();
+  if (!h) return escapeXml(line);
+
+  // Full phrase match on this line
+  const idx = line.indexOf(h);
+  if (idx !== -1) {
+    const before = line.slice(0, idx);
+    const match = line.slice(idx, idx + h.length);
+    const after = line.slice(idx + h.length);
+    return `${escapeXml(before)}<tspan fill="${highlightColor}">${escapeXml(match)}</tspan>${escapeXml(after)}`;
+  }
+
+  // Fallback: match individual words from highlight phrase
+  const hWords = new Set(h.split(/\s+/).filter((w) => w.length >= 2));
+  if (hWords.size === 0) return escapeXml(line);
+
+  const tokens = line.split(/(\s+)/);
+  return tokens
+    .map((tok) => {
+      if (!tok.trim()) return escapeXml(tok);
+      const stripped = tok.replace(/[।,;:!?'"()—–-]/g, "");
+      if (hWords.has(stripped)) {
+        return `<tspan fill="${highlightColor}">${escapeXml(tok)}</tspan>`;
+      }
+      return escapeXml(tok);
+    })
+    .join("");
+}
+
+function isLightColor(hex: string): boolean {
+  const { r, g, b } = hexToRgb(hex);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.65;
+}
+
+function renderCornerLogoSvg(data: PhotocardData, width: number): string {
+  if (!data.showBrand || !data.logoUrl) return "";
+  const logoH = 112;
+  const logoW = 96;
+  const x = data.logoPosition === "top-left" ? 48 : width - 48 - logoW;
+  const y = 42;
+  return `<image href="${escapeXml(data.logoUrl)}" x="${x}" y="${y}" width="${logoW}" height="${logoH}" preserveAspectRatio="xMidYMid meet" filter="url(#logo-shadow)"/>`;
+}
+
+function renderBrandTextSvg(
+  data: PhotocardData,
+  x: number,
+  y: number,
+  anchor: "start" | "middle" | "end",
+  color: string,
+  fontSize: number
+): string {
+  if (!data.showBrand) return "";
+  const safe = escapeXml(data.brandName || "বাজ টিভি");
+  return `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="${color}" font-family="'Hind Siliguri', 'Inter', Arial, sans-serif" font-weight="700" font-size="${fontSize}">${safe}</text>`;
+}
+
+const LOGO_SHADOW_FILTER = `<filter id="logo-shadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
+    </filter>`;
+
+export function buildPhotocardSvg(data: PhotocardData): string {
+  const { width, height } = getTemplateDimensions(data.template);
+  const fontStack = "'Hind Siliguri', 'Inter', Arial, sans-serif";
+  const imgHref = data.imageUrl || "/uploads/seed/lead-1.webp";
+  const isPrimaryLight = isLightColor(data.primaryColor);
+
+  // Template 1: Glass Box (4:5 Portrait)
+  if (data.template === "glass") {
+    const cardX = 52;
+    const cardY = 748;
+    const cardW = width - 104;
+    const cardH = 548;
+    const lines = wrapWords(data.headline, 26, 3);
+    const lineHeight = 82;
+    const headlineStartY =
+      lines.length <= 2 ? cardY + 240 : lines.length === 3 ? cardY + 205 : cardY + 185;
+    const headlineColor = isPrimaryLight ? "#0F172A" : data.textColor;
+    const subMetaColor = isPrimaryLight ? "#334155" : rgba("#FFFFFF", 0.9);
+    const badgeBg = data.accentColor;
+    const badgeText = data.badgeTextColor;
+    const catText = data.category.trim() || "জাতীয়";
+    const catW = Math.max(150, Math.min(340, catText.length * 22 + 56));
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <clipPath id="glass-card-clip">
+      <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="28" ry="28"/>
+    </clipPath>
+    <filter id="glass-blur" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur stdDeviation="20"/>
+    </filter>
+    <linearGradient id="glass-tint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${rgba(data.primaryColor, 0.84)}"/>
+      <stop offset="100%" stop-color="${rgba(data.primaryColor, 0.92)}"/>
+    </linearGradient>
+    <linearGradient id="top-vignette" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="rgba(0,0,0,0.22)"/>
+      <stop offset="35%" stop-color="rgba(0,0,0,0)"/>
+    </linearGradient>
+    ${LOGO_SHADOW_FILTER}
+  </defs>
+
+  <!-- Full bleed background image -->
+  <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
+  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${width}" height="${height}" fill="url(#top-vignette)"/>
+  ${renderCornerLogoSvg(data, width)}
+
+  <!-- Frosted Glass Card Layer -->
+  <g clip-path="url(#glass-card-clip)">
+    <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" filter="url(#glass-blur)"/>
+    <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" fill="url(#glass-tint)"/>
+  </g>
+  <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="28" ry="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
+
+  <!-- Category Pill & Date -->
+  ${
+    data.showCategory
+      ? `<rect x="${cardX + 44}" y="${cardY + 46}" width="${catW}" height="52" rx="26" fill="${badgeBg}"/>
+  <text x="${cardX + 44 + catW / 2}" y="${cardY + 80}" text-anchor="middle" fill="${badgeText}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(catText)}</text>`
+      : ""
+  }
+  ${
+    data.showDate
+      ? `<text x="${cardX + cardW - 44}" y="${cardY + 80}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      : ""
+  }
+
+  <!-- Headline -->
+  <text font-family="${fontStack}" font-weight="700" font-size="60" fill="${headlineColor}" text-anchor="start">
+    ${lines
+      .map(
+        (line, i) =>
+          `<tspan x="${cardX + 44}" y="${headlineStartY + i * lineHeight}">${renderHighlightedLine(
+            line,
+            data.highlight,
+            data.accentColor
+          )}</tspan>`
+      )
+      .join("\n    ")}
+  </text>
+
+  <!-- Subtle bottom divider -->
+  <line x1="${cardX + 44}" y1="${cardY + cardH - 86}" x2="${cardX + cardW - 44}" y2="${cardY + cardH - 86}" stroke="${isPrimaryLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)"}" stroke-width="1.5"/>
+
+  <!-- Brand (left) & Optional CTA (right) -->
+  ${renderBrandTextSvg(data, cardX + 44, cardY + cardH - 36, "start", headlineColor, 32)}
+  ${
+    data.showCta && data.ctaText.trim()
+      ? `<text x="${cardX + cardW - 44}" y="${cardY + cardH - 38}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="24">${escapeXml(data.ctaText)}</text>`
+      : ""
+  }
+</svg>`;
+  }
+
+  // Template 2: Framed Gradient (4:5 Portrait)
+  if (data.template === "framed") {
+    const lines = wrapWords(data.headline, 26, 3);
+    const lineHeight = 78;
+    const boxX = 64;
+    const boxY = lines.length >= 3 ? 756 : 792;
+    const boxW = width - 128;
+    const boxH = lines.length >= 3 ? 306 : 248;
+    const textStartY =
+      lines.length === 1
+        ? boxY + 142
+        : lines.length === 2
+        ? boxY + 104
+        : boxY + 90;
+    const fg = isPrimaryLight ? "#0F172A" : data.textColor;
+    const strokeColor = isPrimaryLight ? "rgba(15,23,42,0.6)" : "rgba(255,255,255,0.88)";
+    const gridColor = isPrimaryLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.10)";
+    const ctaText = data.ctaText.trim() || "বিস্তারিত কমেন্টে";
+    const ctaW = Math.max(220, Math.min(360, ctaText.length * 16 + 70));
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <linearGradient id="framed-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${rgba(data.primaryColor, 0)}"/>
+      <stop offset="44%" stop-color="${rgba(data.primaryColor, 0.3)}"/>
+      <stop offset="68%" stop-color="${rgba(data.primaryColor, 0.92)}"/>
+      <stop offset="100%" stop-color="${data.primaryColor}"/>
+    </linearGradient>
+    <pattern id="corner-grid" width="48" height="48" patternUnits="userSpaceOnUse">
+      <path d="M 48 0 L 0 0 0 48" fill="none" stroke="${gridColor}" stroke-width="1.5"/>
+    </pattern>
+    ${LOGO_SHADOW_FILTER}
+  </defs>
+
+  <!-- Photo & gradient fade -->
+  <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
+  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="1020" preserveAspectRatio="xMidYMid slice"/>
+  <rect width="${width}" height="${height}" fill="url(#framed-grad)"/>
+
+  <!-- Subtle bottom corner grid overlays -->
+  <rect x="0" y="1090" width="240" height="260" fill="url(#corner-grid)"/>
+  <rect x="${width - 240}" y="1090" width="240" height="260" fill="url(#corner-grid)"/>
+
+  <!-- Corner Logo -->
+  ${renderCornerLogoSvg(data, width)}
+
+  <!-- Optional category pill (opposite side of logo) -->
+  ${
+    data.showCategory && data.category.trim()
+      ? (() => {
+          const cw = Math.max(140, data.category.trim().length * 20 + 50);
+          const cx = data.logoPosition === "top-left" && data.logoUrl ? width - 64 - cw : 64;
+          return `<rect x="${cx}" y="68" width="${cw}" height="48" rx="24" fill="${data.accentColor}"/>
+  <text x="${cx + cw / 2}" y="100" text-anchor="middle" fill="${data.badgeTextColor}" font-family="${fontStack}" font-weight="700" font-size="24">${escapeXml(data.category.trim())}</text>`;
+        })()
+      : ""
+  }
+
+  <!-- Crisp Framed Box -->
+  <rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="4" fill="${rgba(data.primaryColor, 0.25)}" stroke="${strokeColor}" stroke-width="3"/>
+
+  <!-- Centered Headline -->
+  <text font-family="${fontStack}" font-weight="700" font-size="58" fill="${fg}" text-anchor="middle">
+    ${lines
+      .map(
+        (line, i) =>
+          `<tspan x="${width / 2}" y="${textStartY + i * lineHeight}">${renderHighlightedLine(
+            line,
+            data.highlight,
+            data.accentColor
+          )}</tspan>`
+      )
+      .join("\n    ")}
+  </text>
+
+  <!-- Brand name below frame -->
+  ${renderBrandTextSvg(data, width / 2, boxY + boxH + 78, "middle", fg, 42)}
+
+  <!-- Bottom Row: Date (left) + CTA pill (right/center) -->
+  ${
+    data.showDate
+      ? `<text x="64" y="1286" text-anchor="start" fill="${isPrimaryLight ? "#334155" : "rgba(255,255,255,0.9)"}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      : ""
+  }
+  ${
+    data.showCta && ctaText
+      ? `<rect x="${data.showDate ? width - ctaW - 64 : (width - ctaW) / 2}" y="1248" width="${ctaW}" height="58" rx="14" fill="${isPrimaryLight ? data.accentColor : "#FFFFFF"}"/>
+  <text x="${data.showDate ? width - ctaW / 2 - 64 : width / 2}" y="1286" text-anchor="middle" fill="${isPrimaryLight ? "#FFFFFF" : "#0F172A"}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(ctaText)}</text>`
+      : ""
+  }
+</svg>`;
+  }
+
+  // Template 3: Editorial Fade (4:5 Portrait)
+  const surface = data.surfaceBgColor || "#F8FAFC";
+  const isSurfLight = isLightColor(surface);
+  const headlineCol = isSurfLight ? "#0F172A" : "#FFFFFF";
+  const metaCol = isSurfLight ? "#334155" : "#CBD5E1";
+  const lines = wrapWords(data.headline, 24, 3);
+  const lineHeight = 84;
+  const headlineStartY = lines.length <= 2 ? 930 : 895;
+  const ctaText = data.ctaText.trim() || "বিস্তারিত কমেন্টে";
+  const ctaW = Math.max(240, Math.min(380, ctaText.length * 17 + 72));
+  const dividerY = 1236;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
+  <defs>
+    <linearGradient id="editorial-fade" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${rgba(surface, 0)}"/>
+      <stop offset="56%" stop-color="${rgba(surface, 0)}"/>
+      <stop offset="86%" stop-color="${rgba(surface, 0.92)}"/>
+      <stop offset="100%" stop-color="${surface}"/>
+    </linearGradient>
+    ${LOGO_SHADOW_FILTER}
+  </defs>
+
+  <!-- Base Surface -->
+  <rect width="${width}" height="${height}" fill="${surface}"/>
+
+  <!-- Top Editorial Photo -->
+  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="790" preserveAspectRatio="xMidYMid slice"/>
+  <rect x="0" y="0" width="${width}" height="790" fill="url(#editorial-fade)"/>
+
+  <!-- Corner Logo -->
+  ${renderCornerLogoSvg(data, width)}
+
+  <!-- Optional Category Badge (opposite side of logo) -->
+  ${
+    data.showCategory && data.category.trim()
+      ? (() => {
+          const cw = Math.max(140, data.category.trim().length * 20 + 52);
+          const cx = data.logoPosition === "top-left" && data.logoUrl ? width - 52 - cw : 52;
+          return `<rect x="${cx}" y="68" width="${cw}" height="48" rx="24" fill="${data.accentColor}"/>
+  <text x="${cx + cw / 2}" y="100" text-anchor="middle" fill="${data.badgeTextColor}" font-family="${fontStack}" font-weight="700" font-size="24">${escapeXml(data.category.trim())}</text>`;
+        })()
+      : ""
+  }
+
+  <!-- Horizon Pill CTA Badge -->
+  ${
+    data.showCta && ctaText
+      ? `<rect x="${(width - ctaW) / 2}" y="742" width="${ctaW}" height="62" rx="18" fill="${data.accentColor}"/>
+  <text x="${width / 2}" y="782" text-anchor="middle" fill="${data.badgeTextColor}" font-family="${fontStack}" font-weight="700" font-size="28">${escapeXml(ctaText)}</text>`
+      : ""
+  }
+
+  <!-- Bold Headline -->
+  <text font-family="${fontStack}" font-weight="700" font-size="64" fill="${headlineCol}" text-anchor="middle">
+    ${lines
+      .map(
+        (line, i) =>
+          `<tspan x="${width / 2}" y="${headlineStartY + i * lineHeight}">${renderHighlightedLine(
+            line,
+            data.highlight,
+            data.accentColor
+          )}</tspan>`
+      )
+      .join("\n    ")}
+  </text>
+
+  <!-- Brand Name -->
+  ${renderBrandTextSvg(data, width / 2, 1178, "middle", data.accentColor, 50)}
+
+  <!-- Subtle Bottom Divider & Date Footer (Copyright Removed) -->
+  <line x1="250" y1="${dividerY}" x2="${width - 250}" y2="${dividerY}" stroke="${data.accentColor}" stroke-width="2.5" stroke-opacity="0.7"/>
+  ${
+    data.showDate
+      ? `<text x="${width / 2}" y="1290" text-anchor="middle" fill="${metaCol}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      : ""
+  }
+</svg>`;
+}
+
+export async function imageUrlToDataUrl(url: string): Promise<string> {
+  if (!url || url.startsWith("data:")) return url;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    const blob = await res.blob();
+    return await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result));
+      reader.onerror = () => reject(reader.error);
+      reader.readAsDataURL(blob);
+    });
+  } catch {
+    return url;
+  }
+}
+
+export async function svgToPngBlob(
+  svgString: string,
+  width: number,
+  height: number
+): Promise<Blob> {
+  const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+  const blobUrl = URL.createObjectURL(svgBlob);
+  try {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error("Failed to render SVG to PNG"));
+      img.src = blobUrl;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("Canvas context unavailable");
+    ctx.drawImage(img, 0, 0, width, height);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (b) => (b ? resolve(b) : reject(new Error("PNG export failed"))),
+        "image/png",
+        1.0
+      );
+    });
+  } finally {
+    URL.revokeObjectURL(blobUrl);
+  }
+}

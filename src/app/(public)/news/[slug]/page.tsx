@@ -1,0 +1,262 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { ChevronRight, Clock, Eye, Tag, User } from "lucide-react";
+import { prisma } from "@/lib/prisma";
+import { decodeSlug } from "@/lib/slug";
+import { formatBanglaDateTime, toBanglaDigits } from "@/lib/bangla-date";
+import { getCaptchaConfig } from "@/lib/captcha";
+import { sanitizeHtml } from "@/lib/settings";
+import { NewsCard } from "@/components/frontend/NewsCard";
+import { PrintShareBar } from "@/components/frontend/PrintShareBar";
+import { CommentSection } from "@/components/frontend/CommentSection";
+import { ViewTracker } from "@/components/frontend/ViewTracker";
+import { LatestPopularTabs } from "@/components/frontend/LatestPopularTabs";
+import { AdSlotBanner } from "@/components/frontend/AdSlotBanner";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const decoded = decodeSlug(slug);
+  const article = await prisma.news.findUnique({
+    where: { slug: decoded },
+    select: { title: true, metaTitle: true, metaDescription: true, excerpt: true, featuredImage: true },
+  });
+  if (!article) return { title: "সংবাদ পাওয়া যায়নি" };
+  return {
+    title: article.metaTitle || article.title,
+    description: article.metaDescription || article.excerpt || undefined,
+    openGraph: {
+      title: article.title,
+      description: article.excerpt || undefined,
+      images: article.featuredImage ? [article.featuredImage] : undefined,
+    },
+  };
+}
+
+export default async function NewsDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const decoded = decodeSlug(slug);
+
+  const article = await prisma.news.findUnique({
+    where: { slug: decoded },
+    include: {
+      category: true,
+      subCategory: true,
+      reporter: true,
+      author: { select: { id: true, name: true, slug: true, avatarUrl: true } },
+      tags: { include: { tag: true } },
+      comments: {
+        where: { status: "APPROVED" },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, authorName: true, content: true, createdAt: true },
+      },
+    },
+  });
+
+  if (!article || article.status !== "PUBLISHED") {
+    notFound();
+  }
+
+  const [related, latestNews, popularNews, captchaConfig] = await Promise.all([
+    prisma.news.findMany({
+      where: {
+        status: "PUBLISHED",
+        categoryId: article.categoryId,
+        id: { not: article.id },
+      },
+      include: { category: { select: { name: true, slug: true } } },
+      orderBy: { publishedAt: "desc" },
+      take: 4,
+    }),
+    prisma.news.findMany({
+      where: { status: "PUBLISHED" },
+      include: { category: { select: { name: true, slug: true } } },
+      orderBy: { publishedAt: "desc" },
+      take: 6,
+    }),
+    prisma.news.findMany({
+      where: { status: "PUBLISHED" },
+      include: { category: { select: { name: true, slug: true } } },
+      orderBy: { viewCount: "desc" },
+      take: 6,
+    }),
+    getCaptchaConfig(),
+  ]);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:py-8">
+      <ViewTracker newsId={article.id} />
+
+      {/* Breadcrumbs */}
+      <nav className="no-print mb-5 flex flex-wrap items-center gap-1.5 text-sm text-[#64748B] dark:text-[#94A3B8]">
+        <Link href="/" className="hover:text-[#DC2626]">
+          হোম
+        </Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <Link
+          href={`/category/${encodeURIComponent(article.category.slug)}`}
+          className="hover:text-[#DC2626]"
+        >
+          {article.category.name}
+        </Link>
+        {article.subCategory && (
+          <>
+            <ChevronRight className="h-3.5 w-3.5" />
+            <Link
+              href={`/category/${encodeURIComponent(article.category.slug)}/${encodeURIComponent(article.subCategory.slug)}`}
+              className="hover:text-[#DC2626]"
+            >
+              {article.subCategory.name}
+            </Link>
+          </>
+        )}
+      </nav>
+
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        {/* Main Article Column */}
+        <article className="lg:col-span-8">
+          <div className="flex flex-wrap items-center gap-2 mb-3">
+            <Link
+              href={`/category/${encodeURIComponent(article.category.slug)}`}
+              className="rounded bg-[#DC2626] px-2.5 py-0.5 text-xs font-semibold text-white"
+            >
+              {article.category.name}
+            </Link>
+            {article.isBreaking && (
+              <span className="rounded bg-[#0F172A] px-2.5 py-0.5 text-xs font-semibold text-white dark:bg-[#334155]">
+                সর্বশেষ
+              </span>
+            )}
+          </div>
+
+          <h1 className="text-2xl font-bold leading-snug text-[#0F172A] sm:text-4xl dark:text-white">
+            {article.title}
+          </h1>
+
+          {article.subTitle && (
+            <p className="mt-2 text-lg text-[#475569] dark:text-[#CBD5E1]">
+              {article.subTitle}
+            </p>
+          )}
+
+          {/* Meta & Print/Share */}
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-y border-[#E2E8F0] py-3.5 dark:border-[#1E293B]">
+            <div className="flex flex-wrap items-center gap-4 text-sm text-[#64748B] dark:text-[#94A3B8]">
+              {article.reporter ? (
+                <Link
+                  href={`/reporter/${encodeURIComponent(article.reporter.slug)}`}
+                  className="flex items-center gap-1.5 font-medium text-[#0F172A] hover:text-[#DC2626] dark:text-[#F1F5F9]"
+                >
+                  <User className="h-4 w-4 text-[#DC2626]" />
+                  {article.reporter.name}
+                </Link>
+              ) : article.author ? (
+                <Link
+                  href={`/author/${encodeURIComponent(article.author.slug)}`}
+                  className="flex items-center gap-1.5 font-medium text-[#0F172A] hover:text-[#DC2626] dark:text-[#F1F5F9]"
+                >
+                  <User className="h-4 w-4 text-[#DC2626]" />
+                  {article.author.name}
+                </Link>
+              ) : null}
+
+              <span className="flex items-center gap-1.5">
+                <Clock className="h-4 w-4" />
+                {formatBanglaDateTime(article.publishedAt ?? article.createdAt)}
+              </span>
+
+              <span className="flex items-center gap-1.5">
+                <Eye className="h-4 w-4" />
+                {toBanglaDigits(article.viewCount)} বার পঠিত
+              </span>
+            </div>
+
+            <PrintShareBar title={article.title} />
+          </div>
+
+          {/* Featured Image */}
+          {article.featuredImage && (
+            <figure className="mt-6 overflow-hidden rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] dark:border-[#1E293B] dark:bg-[#111827]">
+              <img
+                src={article.featuredImage}
+                alt={article.title}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="w-full h-auto object-cover"
+              />
+              {article.imageCaption && (
+                <figcaption className="px-4 py-2 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                  {article.imageCaption}
+                </figcaption>
+              )}
+            </figure>
+          )}
+
+          {/* Content HTML */}
+          <div
+            className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
+            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.contentHtml) }}
+          />
+
+          {/* Tags */}
+          {article.tags.length > 0 && (
+            <div className="mt-8 flex flex-wrap items-center gap-2 border-t border-[#E2E8F0] pt-5 dark:border-[#1E293B]">
+              <Tag className="h-4 w-4 text-[#DC2626]" />
+              {article.tags.map(({ tag }) => (
+                <Link
+                  key={tag.id}
+                  href={`/tag/${encodeURIComponent(tag.slug)}`}
+                  className="rounded-full border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-medium text-[#334155] transition hover:border-[#DC2626] hover:text-[#DC2626] dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#CBD5E1]"
+                >
+                  #{tag.name}
+                </Link>
+              ))}
+            </div>
+          )}
+
+          {/* Related News */}
+          {related.length > 0 && (
+            <section className="no-print mt-10">
+              <h2 className="mb-4 flex items-center gap-2 border-b-2 border-[#0F172A] pb-2 text-xl font-bold text-[#0F172A] dark:border-[#334155] dark:text-white">
+                <span className="h-5 w-1.5 rounded-full bg-[#DC2626]" />
+                সম্পর্কিত সংবাদ
+              </h2>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {related.map((item) => (
+                  <NewsCard key={item.id} article={item} variant="vertical" />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* Comments */}
+          <CommentSection
+            newsId={article.id}
+            initialComments={article.comments.map((c) => ({
+              ...c,
+              createdAt: c.createdAt.toISOString(),
+            }))}
+            captchaProvider={captchaConfig.provider}
+          />
+        </article>
+
+        {/* Sidebar */}
+        <aside className="no-print space-y-6 lg:col-span-4">
+          <LatestPopularTabs latest={latestNews} popular={popularNews} />
+          <AdSlotBanner position="SIDEBAR_TOP" />
+        </aside>
+      </div>
+    </div>
+  );
+}

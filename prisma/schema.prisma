@@ -1,0 +1,220 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  label       String
+  permissions String   @default("{}")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  users       User[]
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  slug          String         @unique
+  email         String         @unique
+  passwordHash  String
+  avatarUrl     String?
+  bio           String?
+  isActive      Boolean        @default(true)
+  roleId        String
+  role          Role           @relation(fields: [roleId], references: [id])
+  news          News[]
+  mediaItems    MediaItem[]
+  loginHistory  LoginHistory[]
+  activityLogs  ActivityLog[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+}
+
+model Reporter {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  designation String?
+  bio         String?
+  avatarUrl   String?
+  email       String?
+  phone       String?
+  isActive    Boolean  @default(true)
+  news        News[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Category {
+  id           String     @id @default(cuid())
+  name         String
+  slug         String     @unique
+  description  String?
+  parentId     String?
+  parent       Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children     Category[] @relation("CategoryTree")
+  order        Int        @default(0)
+  showInNav    Boolean    @default(true)
+  showOnHome   Boolean    @default(true)
+  isActive     Boolean    @default(true)
+  primaryNews  News[]     @relation("PrimaryCategory")
+  subNews      News[]     @relation("SubCategory")
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model Tag {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  news      NewsTag[]
+  createdAt DateTime  @default(now())
+}
+
+model News {
+  id              String    @id @default(cuid())
+  title           String
+  subTitle        String?
+  slug            String    @unique
+  excerpt         String?
+  contentHtml     String
+  featuredImage   String?
+  imageCaption    String?
+  status          String    @default("DRAFT") // DRAFT | PUBLISHED | SCHEDULED | ARCHIVED
+  isBreaking      Boolean   @default(false)
+  isLead          Boolean   @default(false)
+  isFeatured      Boolean   @default(false)
+  viewCount       Int       @default(0)
+  publishedAt     DateTime?
+  metaTitle       String?
+  metaDescription String?
+  categoryId      String
+  category        Category  @relation("PrimaryCategory", fields: [categoryId], references: [id])
+  subCategoryId   String?
+  subCategory     Category? @relation("SubCategory", fields: [subCategoryId], references: [id], onDelete: SetNull)
+  reporterId      String?
+  reporter        Reporter? @relation(fields: [reporterId], references: [id], onDelete: SetNull)
+  authorId        String?
+  author          User?     @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  tags            NewsTag[]
+  comments        Comment[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model NewsTag {
+  newsId String
+  tagId  String
+  news   News   @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  tag    Tag    @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([newsId, tagId])
+}
+
+model MediaItem {
+  id            String   @id @default(cuid())
+  title         String
+  type          String   @default("IMAGE") // IMAGE | VIDEO
+  url           String
+  mimeType      String?
+  width         Int?
+  height        Int?
+  sizeBytes     Int?
+  videoPlatform String?  // YOUTUBE | VIMEO | DIRECT
+  videoUrl      String?
+  thumbnailUrl  String?
+  altText       String?
+  description   String?
+  showInGallery Boolean  @default(true)
+  uploadedById  String?
+  uploadedBy    User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Comment {
+  id          String   @id @default(cuid())
+  newsId      String
+  news        News     @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorEmail String
+  content     String
+  status      String   @default("PENDING") // PENDING | APPROVED | SPAM
+  ipAddress   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model AdSlot {
+  id        String   @id @default(cuid())
+  name      String
+  position  String   // HEADER_BANNER | SIDEBAR_TOP | SIDEBAR_MID | HOME_MID | ARTICLE_INLINE | FOOTER_BANNER
+  type      String   @default("IMAGE") // IMAGE | HTML
+  imageUrl  String?
+  linkUrl   String?
+  htmlCode  String?
+  isActive  Boolean  @default(true)
+  order     Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model MenuItem {
+  id        String     @id @default(cuid())
+  location  String     @default("HEADER") // HEADER | FOOTER
+  label     String
+  href      String
+  parentId  String?
+  parent    MenuItem?  @relation("MenuTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  MenuItem[] @relation("MenuTree")
+  order     Int        @default(0)
+  isActive  Boolean    @default(true)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model StaticPage {
+  id              String   @id @default(cuid())
+  title           String
+  slug            String   @unique
+  contentHtml     String
+  metaTitle       String?
+  metaDescription String?
+  isPublished     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String   @default("{}")
+  updatedAt DateTime @updatedAt
+}
+
+model LoginHistory {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  email     String
+  ipAddress String?
+  userAgent String?
+  status    String   // SUCCESS | FAILED
+  createdAt DateTime @default(now())
+}
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String?
+  details    String?
+  createdAt  DateTime @default(now())
+}
