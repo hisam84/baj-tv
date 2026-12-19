@@ -30,7 +30,12 @@ export function PublicFooter({
                 {settings.siteName}
               </span>
             </Link>
-            <p className="mt-3 text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+            {settings.bio && (
+              <p className="mt-3 text-sm leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
+                {settings.bio}
+              </p>
+            )}
+            <p className="mt-2 text-xs leading-relaxed text-[#64748B] dark:text-[#94A3B8]">
               {settings.tagline}। সম্পাদক ও প্রকাশক: {settings.editorName} ({settings.publisherName})।
             </p>
           </div>

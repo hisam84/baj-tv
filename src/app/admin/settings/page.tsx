@@ -8,6 +8,7 @@ export default function AdminSettingsPage() {
     siteName: "বাজ টিভি",
     siteNameEn: "Baj TV",
     tagline: "",
+    bio: "",
     email: "",
     phone: "",
     address: "",
@@ -114,6 +115,15 @@ export default function AdminSettingsPage() {
             <input value={general.breakingLabel} onChange={(e) => setGeneral({ ...general, breakingLabel: e.target.value })} className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm" />
           </div>
         </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#475569]">Bio / Footer Description (Bangla)</label>
+          <textarea
+            rows={3}
+            value={general.bio}
+            onChange={(e) => setGeneral({ ...general, bio: e.target.value })}
+            className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+          />
+        </div>
         <label className="flex items-center gap-2 text-sm text-[#334155]">
           <input type="checkbox" checked={general.breakingEnabled} onChange={(e) => setGeneral({ ...general, breakingEnabled: e.target.checked })} className="accent-[#DC2626]" />
           Enable Breaking News Ticker on Frontend
@@ -148,6 +158,15 @@ export default function AdminSettingsPage() {
             <label className="mb-1 block text-xs font-medium text-[#475569]">Secret Key</label>
             <input type="password" value={captcha.secretKey} onChange={(e) => setCaptcha({ ...captcha, secretKey: e.target.value })} className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm" />
           </div>
+        </div>
+        <div>
+          <label className="mb-1 block text-xs font-medium text-[#475569]">Bio / Footer Description (Bangla)</label>
+          <textarea
+            rows={3}
+            value={general.bio}
+            onChange={(e) => setGeneral({ ...general, bio: e.target.value })}
+            className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm"
+          />
         </div>
         <label className="flex items-center gap-2 text-sm text-[#334155]">
           <input type="checkbox" checked={captcha.enabled} onChange={(e) => setCaptcha({ ...captcha, enabled: e.target.checked })} className="accent-[#0F172A]" />

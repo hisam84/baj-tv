@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
       action: "UPLOAD",
       entityType: "MEDIA",
       entityId: item.id,
-      details: `Uploaded WebP ${stored.url} (${stored.sizeBytes}B, saved ${stored.savedPercent}%)`,
+      details: `Uploaded WebP ${stored.url.startsWith("data:") ? stored.filename : stored.url} (${stored.sizeBytes}B, saved ${stored.savedPercent}%)`,
     });
 
     return NextResponse.json(

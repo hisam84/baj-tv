@@ -4,6 +4,7 @@ export interface GeneralSettings {
   siteName: string;
   siteNameEn: string;
   tagline: string;
+  bio: string;
   logoUrl: string;
   faviconUrl: string;
   email: string;
@@ -34,7 +35,8 @@ export interface SeoSettings {
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   siteName: "বাজ টিভি",
   siteNameEn: "Baj TV",
-  tagline: "সত্য ও নির্ভীক সংবাদের ঠিকানা",
+  tagline: "সত্যের সন্ধানে, নির্ভীক সংবাদে",
+  bio: "সত্যকে ধারণ করে, সাহসকে সঙ্গী করে আমাদের পথচলা। প্রতিটি সংবাদে থাকবে তথ্যের দায়বদ্ধতা, প্রতিটি প্রতিবেদনে থাকবে সত্য অনুসন্ধানের প্রত্যয়। বাজ টিভি সত্যের সন্ধানে, নির্ভীক সংবাদে। সত্য প্রকাশের অঙ্গীকারে, আপনাদের আস্থার পথে।",
   logoUrl: "",
   faviconUrl: "",
   email: "info@bajtv.com",
@@ -55,7 +57,7 @@ export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
 export const DEFAULT_SEO_SETTINGS: SeoSettings = {
   metaTitle: "বাজ টিভি (Baj TV) — বাংলাদেশের বিশ্বস্ত অনলাইন সংবাদ মাধ্যম",
   metaDescription:
-    "জাতীয়, রাজনীতি, আন্তর্জাতিক, অর্থনীতি, খেলাধুলা, বিনোদন ও তথ্যপ্রযুক্তির সর্বশেষ ও নির্ভরযোগ্য সংবাদ পড়ুন বাজ টিভিতে।",
+    "সত্যকে ধারণ করে, সাহসকে সঙ্গী করে আমাদের পথচলা। প্রতিটি সংবাদে থাকবে তথ্যের দায়বদ্ধতা, প্রতিটি প্রতিবেদনে থাকবে সত্য অনুসন্ধানের প্রত্যয়। বাজ টিভি সত্যের সন্ধানে, নির্ভীক সংবাদে। সত্য প্রকাশের অঙ্গীকারে, আপনাদের আস্থার পথে।",
   metaKeywords: "বাজ টিভি, Baj TV, বাংলা সংবাদ, Bangladesh news, সর্বশেষ খবর",
   ogImage: "/uploads/seed/lead-1.webp",
   twitterHandle: "@bajtvbd",

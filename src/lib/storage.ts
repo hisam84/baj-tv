@@ -62,15 +62,11 @@ export async function saveUploadedImage(
 
   const now = new Date();
   const folder = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const targetDir = path.join(UPLOAD_ROOT, folder);
-  await fs.mkdir(targetDir, { recursive: true });
-
   const id = crypto.randomBytes(8).toString("hex");
   const filename = `${Date.now()}-${id}.webp`;
-  const outputPath = path.join(targetDir, filename);
 
   // High-quality WebP pipeline: preserves sharp detail while dramatically shrinking file size
-  const info = await sharp(inputBuffer, { limitInputPixels: false })
+  const { data: webpBuffer, info } = await sharp(inputBuffer, { limitInputPixels: false })
     .rotate()
     .resize({
       width: 1600,
@@ -83,7 +79,23 @@ export async function saveUploadedImage(
       effort: 5,
       smartSubsample: true,
     })
-    .toFile(outputPath);
+    .toBuffer({ resolveWithObject: true });
+
+  let url = `data:image/webp;base64,${webpBuffer.toString("base64")}`;
+
+  if (process.env.VERCEL !== "1") {
+    try {
+      const targetDir = path.join(UPLOAD_ROOT, folder);
+      await fs.mkdir(targetDir, { recursive: true });
+      await fs.writeFile(path.join(targetDir, filename), webpBuffer);
+      url = `/uploads/${folder}/${filename}`;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException)?.code;
+      if (code !== "EROFS" && code !== "EACCES" && code !== "EPERM") {
+        throw err;
+      }
+    }
+  }
 
   const savedPercent =
     originalBytes > 0
@@ -91,7 +103,7 @@ export async function saveUploadedImage(
       : 0;
 
   return {
-    url: `/uploads/${folder}/${filename}`,
+    url,
     mimeType: "image/webp",
     width: info.width,
     height: info.height,

@@ -426,79 +426,108 @@ export function PhotocardStudio({
               </div>
             </div>
 
-            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3">
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3.5">
               <div className="text-xs font-semibold uppercase tracking-wide text-[#475569]">
-                Background Photo & Logo
-              </div>
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                <button
-                  type="button"
-                  onClick={() => bgFileRef.current?.click()}
-                  className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F1F5F9] lg:min-h-0 lg:py-1.5"
-                >
-                  <Upload className="h-3.5 w-3.5" /> Change / Upload Photo
-                </button>
-                <input
-                  type="text"
-                  value={data.imageUrl.startsWith("data:") ? "(Uploaded image)" : data.imageUrl}
-                  onChange={(e) => update("imageUrl", e.target.value)}
-                  placeholder="Image URL"
-                  className="min-h-[42px] flex-1 rounded-lg border border-[#E2E8F0] px-3 py-2 text-xs outline-none lg:min-h-0 lg:py-1.5"
-                />
-                <input
-                  ref={bgFileRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) readFileAsDataUrl(file, (u) => update("imageUrl", u));
-                    e.target.value = "";
-                  }}
-                />
+                Background Photo &amp; Logo
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => logoFileRef.current?.click()}
-                  className="inline-flex min-h-[42px] flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] hover:bg-[#F1F5F9] sm:flex-none lg:min-h-0 lg:py-1.5"
-                >
-                  <Upload className="h-3.5 w-3.5" />{" "}
-                  {data.logoUrl ? "Replace Logo" : "Upload Logo (Optional)"}
-                </button>
-                {data.logoUrl && (
+              {/* Background Photo */}
+              <div className="space-y-1.5">
+                <span className="block text-[11px] font-medium text-[#64748B]">
+                  Background Photo
+                </span>
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => update("logoUrl", "")}
-                    className="inline-flex min-h-[42px] items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-[#DC2626] lg:min-h-0 lg:py-1.5"
+                    onClick={() => bgFileRef.current?.click()}
+                    className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-medium text-[#334155] transition hover:bg-[#F1F5F9]"
                   >
-                    <X className="h-3 w-3" /> Clear
+                    <Upload className="h-3.5 w-3.5" /> Upload
                   </button>
-                )}
-                <div className="flex w-full items-center gap-1.5 pt-1 sm:w-auto sm:pt-0">
-                  <button
-                    type="button"
-                    onClick={() => update("logoPosition", "top-left")}
-                    className={`flex-1 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition sm:flex-none ${
-                      data.logoPosition === "top-left"
-                        ? "border-[#0F172A] bg-[#0F172A] text-white"
-                        : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
-                    }`}
-                  >
-                    Logo Top-Left
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => update("logoPosition", "top-right")}
-                    className={`flex-1 rounded-lg border px-3 py-1.5 text-[11px] font-medium transition sm:flex-none ${
-                      data.logoPosition === "top-right"
-                        ? "border-[#0F172A] bg-[#0F172A] text-white"
-                        : "border-[#E2E8F0] bg-white text-[#475569] hover:bg-[#F8FAFC]"
-                    }`}
-                  >
-                    Logo Top-Right
-                  </button>
+                  <div className="relative flex-1 min-w-0">
+                    <input
+                      type="text"
+                      value={data.imageUrl.startsWith("data:") ? "(Uploaded image)" : data.imageUrl}
+                      onChange={(e) => update("imageUrl", e.target.value)}
+                      placeholder="Paste image URL..."
+                      className="h-9 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 pr-8 text-xs text-[#334155] placeholder:text-[#94A3B8] outline-none focus:border-[#94A3B8]"
+                    />
+                    {data.imageUrl && (
+                      <button
+                        type="button"
+                        onClick={() => update("imageUrl", "")}
+                        title="Clear photo"
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-[#94A3B8] hover:bg-[#F1F5F9] hover:text-[#475569]"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    ref={bgFileRef}
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) readFileAsDataUrl(file, (u) => update("imageUrl", u));
+                      e.target.value = "";
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Brand Logo & Position */}
+              <div className="space-y-1.5 border-t border-[#F1F5F9] pt-3">
+                <span className="block text-[11px] font-medium text-[#64748B]">
+                  Brand Logo &amp; Position
+                </span>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => logoFileRef.current?.click()}
+                      className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-xs font-medium text-[#334155] transition hover:bg-[#F1F5F9]"
+                    >
+                      <Upload className="h-3.5 w-3.5" />
+                      {data.logoUrl ? "Replace Logo" : "Upload Logo"}
+                    </button>
+                    {data.logoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => update("logoUrl", "")}
+                        title="Remove logo"
+                        className="inline-flex h-9 items-center justify-center rounded-lg border border-red-200 bg-red-50 px-2.5 text-xs font-medium text-[#DC2626] transition hover:bg-red-100"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="inline-flex rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => update("logoPosition", "top-left")}
+                      className={`rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        data.logoPosition === "top-left"
+                          ? "bg-[#0F172A] text-white shadow-sm"
+                          : "text-[#64748B] hover:text-[#0F172A]"
+                      }`}
+                    >
+                      Top-Left
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => update("logoPosition", "top-right")}
+                      className={`rounded-md px-2.5 py-1.5 text-[11px] font-medium transition ${
+                        data.logoPosition === "top-right"
+                          ? "bg-[#0F172A] text-white shadow-sm"
+                          : "text-[#64748B] hover:text-[#0F172A]"
+                      }`}
+                    >
+                      Top-Right
+                    </button>
+                  </div>
                 </div>
                 <input
                   ref={logoFileRef}
