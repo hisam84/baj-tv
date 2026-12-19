@@ -88,6 +88,17 @@ export function PublicFooter({
 
         <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-[#E2E8F0] pt-6 text-xs text-[#64748B] sm:flex-row dark:border-[#1E293B] dark:text-[#94A3B8]">
           <p>{settings.copyrightText}</p>
+          <p className="font-en">
+            Developed by:{" "}
+            <a
+              href="https://hisam.beepsystems.com.bd/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-medium text-[#0F172A] hover:text-[#DC2626] transition dark:text-white dark:hover:text-[#DC2626]"
+            >
+              Hisam Uddin
+            </a>
+          </p>
           <p>সকল তথ্য ও সংবাদ কপিরাইট দ্বারা সংরক্ষিত</p>
         </div>
       </div>
