@@ -4,7 +4,31 @@ import { requireApiAuth } from "@/lib/auth";
 import { newsSchema } from "@/lib/validators";
 import { generateSlug } from "@/lib/slug";
 import { sanitizeHtml } from "@/lib/settings";
+import { deleteStoredImage } from "@/lib/storage";
 import { logActivity } from "@/lib/activity-log";
+
+async function cleanupUnusedNewsImage(url: string | null | undefined, currentNewsId: string) {
+  if (!url) return;
+  const clean = url.trim();
+  if (!clean) return;
+
+  // Remove any legacy non-gallery MediaItem rows for this URL
+  await prisma.mediaItem.deleteMany({
+    where: { url: clean, showInGallery: false },
+  });
+
+  if (!clean.startsWith("/uploads/") || clean.startsWith("/uploads/seed/")) return;
+
+  // Only delete the physical file if no other news or gallery item references it
+  const [otherNewsCount, galleryCount] = await Promise.all([
+    prisma.news.count({ where: { id: { not: currentNewsId }, featuredImage: clean } }),
+    prisma.mediaItem.count({ where: { url: clean, showInGallery: true } }),
+  ]);
+
+  if (otherNewsCount === 0 && galleryCount === 0) {
+    await deleteStoredImage(clean);
+  }
+}
 
 export async function GET(
   _req: NextRequest,
@@ -87,6 +111,8 @@ export async function PUT(
 
     await prisma.newsTag.deleteMany({ where: { newsId: id } });
 
+    const nextFeaturedImage = d.featuredImage?.trim() || null;
+
     const updated = await prisma.news.update({
       where: { id },
       data: {
@@ -95,7 +121,7 @@ export async function PUT(
         slug,
         excerpt: d.excerpt?.trim() || null,
         contentHtml: sanitizeHtml(d.contentHtml),
-        featuredImage: d.featuredImage?.trim() || null,
+        featuredImage: nextFeaturedImage,
         imageCaption: d.imageCaption?.trim() || null,
         status: d.status,
         isBreaking: d.isBreaking,
@@ -112,6 +138,10 @@ export async function PUT(
         },
       },
     });
+
+    if (existing.featuredImage && existing.featuredImage !== nextFeaturedImage) {
+      await cleanupUnusedNewsImage(existing.featuredImage, id);
+    }
 
     await logActivity({
       userId: auth.session.userId,
@@ -142,6 +172,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
   await prisma.news.delete({ where: { id } });
+  await cleanupUnusedNewsImage(existing.featuredImage, id);
   await logActivity({
     userId: auth.session.userId,
     action: "DELETE",

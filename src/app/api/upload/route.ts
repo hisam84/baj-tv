@@ -32,26 +32,29 @@ export async function POST(req: NextRequest) {
       reportedOriginalBytes: originalSize,
       watermark: watermarkRequested && !clientWatermarked,
     });
-    const item = await prisma.mediaItem.create({
-      data: {
-        title: title || file.name.replace(/\.[^.]+$/, ""),
-        type: "IMAGE",
-        url: stored.url,
-        mimeType: stored.mimeType,
-        width: stored.width,
-        height: stored.height,
-        sizeBytes: stored.sizeBytes,
-        altText: altText || title || file.name,
-        showInGallery,
-        uploadedById: auth.session.userId,
-      },
-    });
+
+    const item = showInGallery
+      ? await prisma.mediaItem.create({
+          data: {
+            title: title || file.name.replace(/\.[^.]+$/, ""),
+            type: "IMAGE",
+            url: stored.url,
+            mimeType: stored.mimeType,
+            width: stored.width,
+            height: stored.height,
+            sizeBytes: stored.sizeBytes,
+            altText: altText || title || file.name,
+            showInGallery: true,
+            uploadedById: auth.session.userId,
+          },
+        })
+      : null;
 
     await logActivity({
       userId: auth.session.userId,
       action: "UPLOAD",
-      entityType: "MEDIA",
-      entityId: item.id,
+      entityType: showInGallery ? "MEDIA" : "NEWS_IMAGE",
+      entityId: item?.id ?? undefined,
       details: `Uploaded WebP ${stored.url.startsWith("data:") ? stored.filename : stored.url} (${stored.sizeBytes}B, saved ${stored.savedPercent}%)`,
     });
 
