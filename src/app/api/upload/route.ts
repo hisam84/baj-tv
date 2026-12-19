@@ -16,6 +16,8 @@ export async function POST(req: NextRequest) {
     const title = String(formData.get("title") || "").trim();
     const altText = String(formData.get("altText") || "").trim();
     const showInGallery = String(formData.get("showInGallery") ?? "true") === "true";
+    const watermarkRequested = String(formData.get("watermark") ?? "false") === "true";
+    const clientWatermarked = String(formData.get("clientWatermarked") ?? "false") === "true";
     const rawOriginalSize = Number(formData.get("originalSize") || 0);
     const originalSize =
       Number.isFinite(rawOriginalSize) && rawOriginalSize > 0
@@ -26,7 +28,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No image file provided" }, { status: 400 });
     }
 
-    const stored = await saveUploadedImage(file, originalSize);
+    const stored = await saveUploadedImage(file, {
+      reportedOriginalBytes: originalSize,
+      watermark: watermarkRequested && !clientWatermarked,
+    });
     const item = await prisma.mediaItem.create({
       data: {
         title: title || file.name.replace(/\.[^.]+$/, ""),

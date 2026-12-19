@@ -22,8 +22,12 @@ import {
   Redo,
   AlignLeft,
   AlignCenter,
+  Loader2,
 } from "lucide-react";
-import { optimizeImageForUpload } from "@/lib/client-image-optimizer";
+import {
+  optimizeImageForUpload,
+  uploadFormDataWithProgress,
+} from "@/lib/client-image-optimizer";
 
 interface TiptapEditorProps {
   value: string;
@@ -32,6 +36,11 @@ interface TiptapEditorProps {
 
 export function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const fileRef = React.useRef<HTMLInputElement>(null);
+  const [imgUpload, setImgUpload] = React.useState<{
+    previewUrl: string;
+    label: string;
+    percent: number;
+  } | null>(null);
 
   const editor = useEditor({
     extensions: [
@@ -64,17 +73,49 @@ export function TiptapEditor({ value, onChange }: TiptapEditorProps) {
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !editor) return;
-    const optimized = await optimizeImageForUpload(file);
-    const fd = new FormData();
-    fd.append("file", optimized.file);
-    fd.append("originalSize", String(optimized.originalSize));
-    fd.append("showInGallery", "false");
-    const res = await fetch("/api/upload", { method: "POST", body: fd });
-    const data = (await res.json()) as { url?: string };
-    if (res.ok && data.url) {
-      editor.chain().focus().setImage({ src: data.url }).run();
+    let lastPreview = "";
+    try {
+      const optimized = await optimizeImageForUpload(file, {
+        watermark: true,
+        onStage: (info) => {
+          if (info.previewUrl) lastPreview = info.previewUrl;
+          setImgUpload({
+            previewUrl: info.previewUrl || lastPreview,
+            label: info.label,
+            percent: Math.round(info.percent * 0.5),
+          });
+        },
+      });
+      if (optimized.previewUrl) lastPreview = optimized.previewUrl;
+
+      const fd = new FormData();
+      fd.append("file", optimized.file);
+      fd.append("originalSize", String(optimized.originalSize));
+      fd.append("showInGallery", "false");
+      fd.append("watermark", "true");
+      fd.append("clientWatermarked", String(optimized.watermarked));
+
+      const res = await uploadFormDataWithProgress<{ url?: string }>(
+        "/api/upload",
+        fd,
+        (pct) => {
+          setImgUpload({
+            previewUrl: lastPreview,
+            label: `আপলোড হচ্ছে... ${pct}%`,
+            percent: 50 + Math.round(pct * 0.5),
+          });
+        }
+      );
+      if (res.ok && res.data.url) {
+        editor.chain().focus().setImage({ src: res.data.url }).run();
+      }
+    } finally {
+      if (lastPreview && lastPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(lastPreview);
+      }
+      setImgUpload(null);
+      e.target.value = "";
     }
-    e.target.value = "";
   };
 
   if (!editor) {
@@ -144,6 +185,32 @@ export function TiptapEditor({ value, onChange }: TiptapEditorProps) {
           <Redo className="h-4 w-4" />
         </button>
       </div>
+      {imgUpload && (
+        <div className="flex items-center gap-3 border-b border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2">
+          {imgUpload.previewUrl && (
+            <img
+              src={imgUpload.previewUrl}
+              alt="Uploading"
+              className="h-12 w-16 shrink-0 rounded object-cover border border-[#E2E8F0]"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between text-xs font-medium text-[#0F172A]">
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#DC2626]" />
+                {imgUpload.label}
+              </span>
+              <span className="font-en text-[#64748B]">{imgUpload.percent}%</span>
+            </div>
+            <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+              <div
+                className="h-full rounded-full bg-[#DC2626] transition-all duration-150"
+                style={{ width: `${imgUpload.percent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
       <EditorContent editor={editor} />
     </div>
   );

@@ -34,6 +34,50 @@ export interface StoredImageResult {
   filename: string;
 }
 
+export interface SaveUploadedImageOptions {
+  reportedOriginalBytes?: number;
+  watermark?: boolean;
+}
+
+let cachedServerLogoBuffer: Buffer | null = null;
+
+async function getServerLogoBuffer(): Promise<Buffer | null> {
+  if (cachedServerLogoBuffer) return cachedServerLogoBuffer;
+  try {
+    const logoPath = path.join(process.cwd(), "public", "logo.png");
+    cachedServerLogoBuffer = await fs.readFile(logoPath);
+    return cachedServerLogoBuffer;
+  } catch {
+    return null;
+  }
+}
+
+async function buildCenteredWatermarkOverlay(
+  targetWidth: number,
+  targetHeight: number,
+  opacity = 0.13
+): Promise<sharp.OverlayOptions | null> {
+  const logoBuf = await getServerLogoBuffer();
+  if (!logoBuf) return null;
+
+  const maxSide = Math.max(48, Math.round(Math.min(targetWidth, targetHeight) * 0.3));
+  const { data, info } = await sharp(logoBuf)
+    .resize({ width: maxSide, height: maxSide, fit: "inside", withoutEnlargement: true })
+    .ensureAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  for (let i = 3; i < data.length; i += 4) {
+    data[i] = Math.round(data[i] * opacity);
+  }
+
+  return {
+    input: data,
+    raw: { width: info.width, height: info.height, channels: 4 },
+    gravity: "center",
+  };
+}
+
 /**
  * Pluggable image storage helper.
  * Default driver: local /public/uploads with automatic high-quality WebP conversion via sharp.
@@ -41,8 +85,14 @@ export interface StoredImageResult {
  */
 export async function saveUploadedImage(
   file: File,
-  reportedOriginalBytes?: number
+  reportedOrOptions?: number | SaveUploadedImageOptions
 ): Promise<StoredImageResult> {
+  const opts: SaveUploadedImageOptions =
+    typeof reportedOrOptions === "number"
+      ? { reportedOriginalBytes: reportedOrOptions }
+      : reportedOrOptions ?? {};
+  const reportedOriginalBytes = opts.reportedOriginalBytes;
+  const watermark = Boolean(opts.watermark);
   const mimeOk = ALLOWED_MIME.has(file.type.toLowerCase());
   const extOk = ALLOWED_EXT.test(file.name || "");
   if (!mimeOk && !extOk) {
@@ -66,14 +116,28 @@ export async function saveUploadedImage(
   const filename = `${Date.now()}-${id}.webp`;
 
   // High-quality WebP pipeline: preserves sharp detail while dramatically shrinking file size
-  const { data: webpBuffer, info } = await sharp(inputBuffer, { limitInputPixels: false })
+  let pipeline = sharp(inputBuffer, { limitInputPixels: false })
     .rotate()
     .resize({
       width: 1600,
       height: 1600,
       fit: "inside",
       withoutEnlargement: true,
-    })
+    });
+
+  if (watermark) {
+    const preMeta = await pipeline.clone().toBuffer({ resolveWithObject: true });
+    const overlay = await buildCenteredWatermarkOverlay(
+      preMeta.info.width,
+      preMeta.info.height,
+      0.13
+    );
+    if (overlay) {
+      pipeline = sharp(preMeta.data).composite([overlay]);
+    }
+  }
+
+  const { data: webpBuffer, info } = await pipeline
     .webp({
       quality: 86,
       effort: 5,

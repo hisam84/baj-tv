@@ -424,6 +424,7 @@ export function NewsEditorForm({
             <ImageUploader
               value={form.featuredImage}
               onChange={(url) => update("featuredImage", url)}
+              watermark
             />
             <div>
               <label className="mb-1 block text-xs font-medium text-[#475569]">

@@ -1,8 +1,12 @@
 "use client";
 
 import * as React from "react";
-import { Upload, Trash2, Video, Image as ImageIcon, Copy, CheckCircle2 } from "lucide-react";
-import { formatBytes, optimizeImageForUpload } from "@/lib/client-image-optimizer";
+import { Upload, Trash2, Video, Image as ImageIcon, Copy, CheckCircle2, Loader2 } from "lucide-react";
+import {
+  formatBytes,
+  optimizeImageForUpload,
+  uploadFormDataWithProgress,
+} from "@/lib/client-image-optimizer";
 
 interface MediaRow {
   id: string;
@@ -19,6 +23,11 @@ export default function AdminMediaPage() {
   const [vTitle, setVTitle] = React.useState("");
   const [vUrl, setVUrl] = React.useState("");
   const [uploading, setUploading] = React.useState(false);
+  const [uploadState, setUploadState] = React.useState<{
+    previewUrl: string;
+    label: string;
+    percent: number;
+  } | null>(null);
   const [uploadMsg, setUploadMsg] = React.useState("");
   const fileRef = React.useRef<HTMLInputElement>(null);
 
@@ -39,25 +48,51 @@ export default function AdminMediaPage() {
     if (!file) return;
     setUploading(true);
     setUploadMsg("");
+    let lastPreview = "";
     try {
-      const optimized = await optimizeImageForUpload(file);
+      const optimized = await optimizeImageForUpload(file, {
+        watermark: true,
+        onStage: (info) => {
+          if (info.previewUrl) lastPreview = info.previewUrl;
+          setUploadState({
+            previewUrl: info.previewUrl || lastPreview,
+            label: info.label,
+            percent: Math.round(info.percent * 0.5),
+          });
+        },
+      });
+      if (optimized.previewUrl) lastPreview = optimized.previewUrl;
+
       const fd = new FormData();
       fd.append("file", optimized.file);
       fd.append("originalSize", String(optimized.originalSize));
       fd.append("showInGallery", "true");
-      const res = await fetch("/api/upload", { method: "POST", body: fd });
-      const data = (await res.json()) as {
+      fd.append("watermark", "true");
+      fd.append("clientWatermarked", String(optimized.watermarked));
+
+      const res = await uploadFormDataWithProgress<{
         stats?: { originalBytes: number; sizeBytes: number; savedPercent: number };
-      };
-      if (res.ok && data.stats) {
+      }>("/api/upload", fd, (pct) => {
+        setUploadState({
+          previewUrl: lastPreview,
+          label: `আপলোড হচ্ছে... ${pct}%`,
+          percent: 50 + Math.round(pct * 0.5),
+        });
+      });
+
+      if (res.ok && res.data.stats) {
         setUploadMsg(
-          `Optimized to WebP: ${formatBytes(data.stats.originalBytes)} → ${formatBytes(
-            data.stats.sizeBytes
-          )} (${data.stats.savedPercent}% saved)`
+          `Optimized to WebP (13% Watermarked): ${formatBytes(res.data.stats.originalBytes)} → ${formatBytes(
+            res.data.stats.sizeBytes
+          )} (${res.data.stats.savedPercent}% saved)`
         );
       }
       load();
     } finally {
+      if (lastPreview && lastPreview.startsWith("blob:")) {
+        URL.revokeObjectURL(lastPreview);
+      }
+      setUploadState(null);
       setUploading(false);
       e.target.value = "";
     }
@@ -112,6 +147,33 @@ export default function AdminMediaPage() {
           </>
         )}
       </div>
+
+      {uploadState && (
+        <div className="flex items-center gap-4 rounded-xl border border-[#E2E8F0] bg-white p-3">
+          {uploadState.previewUrl && (
+            <img
+              src={uploadState.previewUrl}
+              alt="Processing preview"
+              className="h-16 w-24 shrink-0 rounded-lg object-cover border border-[#E2E8F0]"
+            />
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between text-xs font-medium text-[#0F172A]">
+              <span className="inline-flex items-center gap-1.5 truncate">
+                <Loader2 className="h-3.5 w-3.5 animate-spin text-[#DC2626]" />
+                {uploadState.label}
+              </span>
+              <span className="font-en text-[#64748B]">{uploadState.percent}%</span>
+            </div>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+              <div
+                className="h-full rounded-full bg-[#DC2626] transition-all duration-150"
+                style={{ width: `${uploadState.percent}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       {uploadMsg && (
         <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
