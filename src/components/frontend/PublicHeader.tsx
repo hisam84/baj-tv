@@ -164,13 +164,23 @@ export function PublicHeader({
       </nav>
 
       {/* Mobile Drawer */}
-      {drawerOpen && (
-        <div className="fixed inset-0 z-[100] flex lg:hidden">
-          <div
-            className="fixed inset-0 bg-black/50"
-            onClick={() => setDrawerOpen(false)}
-          />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl dark:bg-[#0B1120]">
+      <div
+        aria-hidden={!drawerOpen}
+        className={`fixed inset-0 z-[100] flex transition-opacity duration-300 ease-out lg:hidden ${
+          drawerOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
+        }`}
+      >
+        <div
+          className={`fixed inset-0 bg-black/50 backdrop-blur-[1px] transition-opacity duration-300 ease-out ${
+            drawerOpen ? "opacity-100" : "opacity-0"
+          }`}
+          onClick={() => setDrawerOpen(false)}
+        />
+        <aside
+          className={`relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-xl transition-transform duration-300 ease-out will-change-transform dark:bg-[#0B1120] ${
+            drawerOpen ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
             <div className="flex items-center justify-between border-b border-[#E2E8F0] px-4 py-3 dark:border-[#1E293B]">
               <div className="flex items-center gap-2">
                 <img src="/logo.png" alt={siteName} className="h-8 w-auto object-contain" />
@@ -225,8 +235,7 @@ export function PublicHeader({
               </ul>
             </div>
           </aside>
-        </div>
-      )}
+      </div>
     </>
   );
 }
