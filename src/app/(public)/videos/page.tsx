@@ -17,7 +17,7 @@ export default async function VideosPage() {
     title: v.title,
     videoUrl: v.videoUrl || v.url,
     embedUrl: extractYouTubeEmbedUrl(v.videoUrl || v.url),
-    thumbnailUrl: v.thumbnailUrl || "/uploads/seed/lead-1.webp",
+    thumbnailUrl: v.thumbnailUrl || "",
     description: v.description,
   }));
 

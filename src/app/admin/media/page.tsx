@@ -154,11 +154,17 @@ export default function AdminMediaPage() {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((item) => (
           <div key={item.id} className="overflow-hidden rounded-xl border border-[#E2E8F0] bg-white">
-            <img
-              src={item.type === "IMAGE" ? item.url : item.thumbnailUrl || "/uploads/seed/lead-1.webp"}
-              alt={item.title}
-              className="aspect-[16/10] w-full object-cover bg-[#F8FAFC]"
-            />
+            {(item.type === "IMAGE" ? item.url : item.thumbnailUrl) ? (
+              <img
+                src={item.type === "IMAGE" ? item.url : item.thumbnailUrl!}
+                alt={item.title}
+                className="aspect-[16/10] w-full object-cover bg-[#F8FAFC]"
+              />
+            ) : (
+              <div className="flex aspect-[16/10] w-full items-center justify-center bg-[#0F172A] text-xs text-slate-400">
+                No Thumbnail
+              </div>
+            )}
             <div className="p-3">
               <div className="truncate text-xs font-semibold text-[#0F172A]">{item.title}</div>
               <div className="mt-2 flex items-center justify-between">

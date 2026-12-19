@@ -23,21 +23,23 @@ export function NewsCard({
 }) {
   const href = `/news/${encodeURIComponent(article.slug)}`;
   const timeStr = formatBanglaRelative(article.publishedAt ?? article.createdAt);
-  const img = article.featuredImage || "/uploads/seed/lead-1.webp";
+  const img = article.featuredImage;
 
   if (variant === "lead") {
     return (
       <article className="group overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
         <Link href={href} className="block">
           <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0F172A]">
-            <img
-              src={img}
-              alt={article.title}
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
-            />
+            {img && (
+              <img
+                src={img}
+                alt={article.title}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
+                className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+              />
+            )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
             <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
               {article.category && (
@@ -69,14 +71,16 @@ export function NewsCard({
   if (variant === "horizontal") {
     return (
       <article className="group flex gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-3 transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
-        <Link href={href} className="shrink-0 overflow-hidden rounded-md w-28 sm:w-36 aspect-[16/10] bg-[#F8FAFC] dark:bg-[#0B1120]">
-          <img
-            src={img}
-            alt={article.title}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
+        <Link href={href} className="shrink-0 overflow-hidden rounded-md w-28 sm:w-36 aspect-[16/10] bg-[#F1F5F9] dark:bg-[#0B1120]">
+          {img && (
+            <img
+              src={img}
+              alt={article.title}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            />
+          )}
         </Link>
         <div className="flex min-w-0 flex-1 flex-col justify-between">
           <div>
@@ -120,13 +124,15 @@ export function NewsCard({
               </span>
             )}
           </div>
-          <img
-            src={img}
-            alt={article.title}
-            loading="lazy"
-            decoding="async"
-            className="h-14 w-20 shrink-0 rounded object-cover bg-[#F8FAFC] dark:bg-[#0B1120]"
-          />
+          {img && (
+            <img
+              src={img}
+              alt={article.title}
+              loading="lazy"
+              decoding="async"
+              className="h-14 w-20 shrink-0 rounded object-cover bg-[#F8FAFC] dark:bg-[#0B1120]"
+            />
+          )}
         </Link>
       </article>
     );
@@ -134,14 +140,16 @@ export function NewsCard({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
-      <Link href={href} className="relative aspect-[16/10] w-full overflow-hidden bg-[#F8FAFC] dark:bg-[#0B1120]">
-        <img
-          src={img}
-          alt={article.title}
-          loading="lazy"
-          decoding="async"
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-        />
+      <Link href={href} className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9] dark:bg-[#0B1120]">
+        {img && (
+          <img
+            src={img}
+            alt={article.title}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        )}
         {article.category && (
           <span className="absolute left-2.5 top-2.5 rounded bg-[#0F172A]/80 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur">
             {article.category.name}

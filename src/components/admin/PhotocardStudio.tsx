@@ -75,9 +75,9 @@ export function PhotocardStudio({
 
   const [data, setData] = React.useState<PhotocardData>({
     template: "glass",
-    headline: firstNews?.title || "এক ক্লিকেই তৈরি হবে আপনার মিডিয়ার প্রফেশনাল নিউজ কার্ড",
-    highlight: firstNews ? suggestHighlight(firstNews.title) : "প্রফেশনাল নিউজ কার্ড",
-    category: firstNews?.categoryName || "জাতীয়",
+    headline: firstNews?.title || "",
+    highlight: firstNews ? suggestHighlight(firstNews.title) : "",
+    category: firstNews?.categoryName || "",
     dateText: firstNews?.dateText || defaultDate,
     ctaText: "বিস্তারিত কমেন্টে",
     brandName: defaultBrand || "বাজ টিভি",
@@ -85,7 +85,7 @@ export function PhotocardStudio({
     showCategory: true,
     showDate: true,
     showCta: true,
-    imageUrl: firstNews?.featuredImage || "/uploads/seed/lead-1.webp",
+    imageUrl: firstNews?.featuredImage || "",
     logoUrl: "/logo.png",
     logoPosition: "top-right",
     primaryColor: PHOTOCARD_PRESETS[0].primary,

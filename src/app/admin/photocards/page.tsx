@@ -20,7 +20,7 @@ export default async function AdminPhotocardsPage() {
     title: n.title,
     categoryName: n.category.name,
     dateText: formatBanglaDateShort(n.publishedAt ?? n.createdAt),
-    featuredImage: n.featuredImage || "/uploads/seed/lead-1.webp",
+    featuredImage: n.featuredImage || "",
   }));
 
   return (

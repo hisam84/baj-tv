@@ -45,11 +45,17 @@ export default async function ReporterPage({
       </nav>
 
       <div className="mb-8 flex flex-col items-start gap-5 rounded-2xl border border-[#E2E8F0] bg-[#F8FAFC] p-6 sm:flex-row sm:items-center dark:border-[#1E293B] dark:bg-[#111827]">
-        <img
-          src={reporter.avatarUrl || "/uploads/seed/avatar-1.webp"}
-          alt={reporter.name}
-          className="h-20 w-20 rounded-full object-cover border-2 border-[#DC2626]"
-        />
+        {reporter.avatarUrl ? (
+          <img
+            src={reporter.avatarUrl}
+            alt={reporter.name}
+            className="h-20 w-20 rounded-full object-cover border-2 border-[#DC2626]"
+          />
+        ) : (
+          <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#DC2626] bg-[#0F172A] text-2xl font-bold text-white">
+            {reporter.name.charAt(0)}
+          </div>
+        )}
         <div className="flex-1">
           <h1 className="text-2xl font-bold text-[#0F172A] dark:text-white">
             {reporter.name}

@@ -16,7 +16,7 @@ export async function DELETE(
   const item = await prisma.mediaItem.findUnique({ where: { id } });
   if (!item) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
-  if (item.type === "IMAGE" && !item.url.startsWith("/uploads/seed/")) {
+  if (item.type === "IMAGE") {
     await deleteStoredImage(item.url);
   }
   await prisma.mediaItem.delete({ where: { id } });

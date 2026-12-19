@@ -124,11 +124,17 @@ export default function AdminReportersPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:col-span-8 h-fit">
           {items.map((r) => (
             <div key={r.id} className="flex items-start gap-3.5 rounded-xl border border-[#E2E8F0] bg-white p-4">
-              <img
-                src={r.avatarUrl || "/uploads/seed/avatar-1.webp"}
-                alt={r.name}
-                className="h-12 w-12 rounded-full object-cover border border-[#E2E8F0]"
-              />
+              {r.avatarUrl ? (
+                <img
+                  src={r.avatarUrl}
+                  alt={r.name}
+                  className="h-12 w-12 rounded-full object-cover border border-[#E2E8F0]"
+                />
+              ) : (
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#E2E8F0] bg-[#0F172A] text-sm font-bold text-white">
+                  {r.name.charAt(0)}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <div className="font-semibold text-[#0F172A]">{r.name}</div>
                 <div className="text-xs text-[#DC2626]">{r.designation || "Reporter"}</div>

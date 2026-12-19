@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
       url: d.videoUrl,
       videoPlatform: d.videoPlatform,
       videoUrl: d.videoUrl,
-      thumbnailUrl: d.thumbnailUrl?.trim() || "/uploads/seed/lead-1.webp",
+      thumbnailUrl: d.thumbnailUrl?.trim() || null,
       description: d.description?.trim() || null,
       showInGallery: d.showInGallery,
       uploadedById: auth.session.userId,

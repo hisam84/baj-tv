@@ -189,13 +189,15 @@ export default async function HomePage() {
                 className="group overflow-hidden rounded-xl border border-[#E2E8F0] bg-white dark:border-[#1E293B] dark:bg-[#111827]"
               >
                 <div className="relative aspect-video overflow-hidden bg-[#0F172A]">
-                  <img
-                    src={v.thumbnailUrl || "/uploads/seed/lead-1.webp"}
-                    alt={v.title}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                  />
+                  {v.thumbnailUrl && (
+                    <img
+                      src={v.thumbnailUrl}
+                      alt={v.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                    />
+                  )}
                   <div className="absolute inset-0 flex items-center justify-center bg-black/25">
                     <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#DC2626] text-white shadow">
                       <Video className="h-5 w-5" />

@@ -223,7 +223,7 @@ const LOGO_SHADOW_FILTER = `<filter id="logo-shadow" x="-20%" y="-20%" width="14
 export function buildPhotocardSvg(data: PhotocardData): string {
   const { width, height } = getTemplateDimensions(data.template);
   const fontStack = "'Hind Siliguri', 'Inter', Arial, sans-serif";
-  const imgHref = data.imageUrl || "/uploads/seed/lead-1.webp";
+  const imgHref = data.imageUrl || "";
   const isPrimaryLight = isLightColor(data.primaryColor);
 
   // Template 1: Glass Box (4:5 Portrait)
@@ -264,13 +264,13 @@ export function buildPhotocardSvg(data: PhotocardData): string {
 
   <!-- Full bleed background image -->
   <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>
+  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice"/>` : ""}
   <rect width="${width}" height="${height}" fill="url(#top-vignette)"/>
   ${renderCornerLogoSvg(data, width)}
 
   <!-- Frosted Glass Card Layer -->
   <g clip-path="url(#glass-card-clip)">
-    <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" filter="url(#glass-blur)"/>
+    ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="${height}" preserveAspectRatio="xMidYMid slice" filter="url(#glass-blur)"/>` : ""}
     <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" fill="url(#glass-tint)"/>
   </g>
   <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="28" ry="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
@@ -351,7 +351,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
 
   <!-- Photo & gradient fade -->
   <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="1020" preserveAspectRatio="xMidYMid slice"/>
+  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="1020" preserveAspectRatio="xMidYMid slice"/>` : ""}
   <rect width="${width}" height="${height}" fill="url(#framed-grad)"/>
 
   <!-- Subtle bottom corner grid overlays -->
@@ -435,7 +435,7 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <rect width="${width}" height="${height}" fill="${surface}"/>
 
   <!-- Top Editorial Photo -->
-  <image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="790" preserveAspectRatio="xMidYMid slice"/>
+  ${imgHref ? `<image href="${escapeXml(imgHref)}" x="0" y="0" width="${width}" height="790" preserveAspectRatio="xMidYMid slice"/>` : ""}
   <rect x="0" y="0" width="${width}" height="790" fill="url(#editorial-fade)"/>
 
   <!-- Corner Logo -->
