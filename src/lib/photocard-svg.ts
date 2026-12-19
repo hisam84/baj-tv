@@ -171,16 +171,22 @@ function renderHighlightedLine(
     return `${escapeXml(before)}<tspan fill="${highlightColor}">${escapeXml(match)}</tspan>${escapeXml(after)}`;
   }
 
-  // Fallback: match individual words from highlight phrase
-  const hWords = new Set(h.split(/\s+/).filter((w) => w.length >= 2));
+  // Fallback: match individual words from highlight phrase (ignoring punctuation)
+  const stripPunct = (s: string) => s.replace(/[।,;:!?'"()—–-]/g, "");
+  const hWords = new Set(
+    h
+      .split(/\s+/)
+      .map(stripPunct)
+      .filter((w) => w.length >= 1)
+  );
   if (hWords.size === 0) return escapeXml(line);
 
   const tokens = line.split(/(\s+)/);
   return tokens
     .map((tok) => {
       if (!tok.trim()) return escapeXml(tok);
-      const stripped = tok.replace(/[।,;:!?'"()—–-]/g, "");
-      if (hWords.has(stripped)) {
+      const stripped = stripPunct(tok);
+      if (stripped && hWords.has(stripped)) {
         return `<tspan fill="${highlightColor}">${escapeXml(tok)}</tspan>`;
       }
       return escapeXml(tok);

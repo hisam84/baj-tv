@@ -29,7 +29,7 @@ export function NewsCard({
     return (
       <article className="group overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
         <Link href={href} className="block">
-          <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#0F172A]">
+          <div className="aspect-[16/9] w-full overflow-hidden bg-[#F1F5F9] dark:bg-[#0B1120]">
             {img && (
               <img
                 src={img}
@@ -40,28 +40,27 @@ export function NewsCard({
                 className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-5 sm:p-6">
-              {article.category && (
-                <span className="inline-block rounded bg-[#DC2626] px-2.5 py-0.5 text-xs font-semibold text-white mb-2.5">
-                  {article.category.name}
-                </span>
-              )}
-              <h1 className="text-xl font-bold leading-snug text-white sm:text-3xl">
-                {article.title}
-              </h1>
-              {article.excerpt && (
-                <p className="mt-2 line-clamp-2 text-sm text-slate-200 sm:text-base">
-                  {article.excerpt}
-                </p>
-              )}
-              {timeStr && (
-                <div className="mt-3 flex items-center gap-1.5 text-xs text-slate-300">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>{timeStr}</span>
-                </div>
-              )}
-            </div>
+          </div>
+          <div className="p-4 sm:p-6">
+            {article.category && (
+              <span className="inline-block rounded bg-[#DC2626] px-2.5 py-0.5 text-xs font-semibold text-white mb-2.5">
+                {article.category.name}
+              </span>
+            )}
+            <h1 className="text-xl font-bold leading-snug text-[#0F172A] transition group-hover:text-[#DC2626] sm:text-3xl dark:text-white">
+              {article.title}
+            </h1>
+            {article.excerpt && (
+              <p className="mt-2 line-clamp-2 text-sm text-[#64748B] sm:text-base dark:text-[#94A3B8]">
+                {article.excerpt}
+              </p>
+            )}
+            {timeStr && (
+              <div className="mt-3 flex items-center gap-1.5 text-xs text-[#64748B] dark:text-[#94A3B8]">
+                <Clock className="h-3.5 w-3.5" />
+                <span>{timeStr}</span>
+              </div>
+            )}
           </div>
         </Link>
       </article>
