@@ -45,7 +45,17 @@ export function NewsEditorForm({
   reporters: Option[];
 }) {
   const router = useRouter();
-  const [form, setForm] = React.useState<NewsFormInitial>(initial);
+  const [form, setForm] = React.useState<NewsFormInitial>({
+    ...initial,
+    metaTitle: initial.metaTitle || initial.title,
+    metaDescription: initial.metaDescription || initial.excerpt,
+  });
+  const [metaTitleTouched, setMetaTitleTouched] = React.useState(
+    Boolean(initial.metaTitle && initial.metaTitle !== initial.title)
+  );
+  const [metaDescTouched, setMetaDescTouched] = React.useState(
+    Boolean(initial.metaDescription && initial.metaDescription !== initial.excerpt)
+  );
   const [saving, setSaving] = React.useState(false);
   const [error, setError] = React.useState("");
   const [msg, setMsg] = React.useState("");
@@ -79,8 +89,8 @@ export function NewsEditorForm({
         categoryId: form.categoryId,
         subCategoryId: form.subCategoryId || null,
         reporterId: form.reporterId || null,
-        metaTitle: form.metaTitle || null,
-        metaDescription: form.metaDescription || null,
+        metaTitle: form.metaTitle || form.title || null,
+        metaDescription: form.metaDescription || form.excerpt || null,
         tags: form.tags
           .split(",")
           .map((t) => t.trim())
@@ -176,8 +186,12 @@ export function NewsEditorForm({
                 value={form.title}
                 onChange={(e) => {
                   const val = e.target.value;
-                  update("title", val);
-                  if (!isEdit) update("slug", generateSlug(val));
+                  setForm((prev) => ({
+                    ...prev,
+                    title: val,
+                    slug: !isEdit ? generateSlug(val) : prev.slug,
+                    metaTitle: !metaTitleTouched ? val : prev.metaTitle,
+                  }));
                 }}
                 placeholder="সংবাদের শিরোনাম লিখুন..."
                 className="w-full rounded-lg border border-[#E2E8F0] px-3.5 py-2.5 text-sm outline-none focus:border-[#0F172A]"
@@ -217,7 +231,14 @@ export function NewsEditorForm({
               <textarea
                 rows={2}
                 value={form.excerpt}
-                onChange={(e) => update("excerpt", e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setForm((prev) => ({
+                    ...prev,
+                    excerpt: val,
+                    metaDescription: !metaDescTouched ? val : prev.metaDescription,
+                  }));
+                }}
                 className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm outline-none focus:border-[#0F172A]"
               />
             </div>
@@ -242,7 +263,12 @@ export function NewsEditorForm({
               <input
                 type="text"
                 value={form.metaTitle}
-                onChange={(e) => update("metaTitle", e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMetaTitleTouched(val.length > 0);
+                  update("metaTitle", val);
+                }}
+                placeholder="Auto-filled from headline"
                 className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm outline-none focus:border-[#0F172A]"
               />
             </div>
@@ -253,7 +279,12 @@ export function NewsEditorForm({
               <textarea
                 rows={2}
                 value={form.metaDescription}
-                onChange={(e) => update("metaDescription", e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setMetaDescTouched(val.length > 0);
+                  update("metaDescription", val);
+                }}
+                placeholder="Auto-filled from summary"
                 className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm outline-none focus:border-[#0F172A]"
               />
             </div>
