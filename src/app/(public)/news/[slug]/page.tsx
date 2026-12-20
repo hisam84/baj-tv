@@ -252,11 +252,40 @@ export default async function NewsDetailPage({
             </figure>
           )}
 
-          {/* Content HTML */}
-          <div
-            className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
-            dangerouslySetInnerHTML={{ __html: sanitizeHtml(article.contentHtml) }}
-          />
+          {/* Content HTML with inline ad */}
+          {(() => {
+            const safeHtml = sanitizeHtml(article.contentHtml);
+            const parts = safeHtml.split(/(<\/p>)/i);
+            // Each paragraph produces 2 entries (content + "</p>")
+            const paragraphCount = Math.floor(parts.length / 2);
+            if (paragraphCount >= 3) {
+              const splitIdx = 4; // after 2nd </p>
+              const firstHalf = parts.slice(0, splitIdx).join("");
+              const secondHalf = parts.slice(splitIdx).join("");
+              return (
+                <>
+                  <div
+                    className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
+                    dangerouslySetInnerHTML={{ __html: firstHalf }}
+                  />
+                  <AdSlotBanner position="ARTICLE_INLINE" className="no-print my-6" />
+                  <div
+                    className="editorial-content text-[#1E293B] dark:text-[#E2E8F0]"
+                    dangerouslySetInnerHTML={{ __html: secondHalf }}
+                  />
+                </>
+              );
+            }
+            return (
+              <>
+                <div
+                  className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
+                  dangerouslySetInnerHTML={{ __html: safeHtml }}
+                />
+                <AdSlotBanner position="ARTICLE_INLINE" className="no-print mt-6" />
+              </>
+            );
+          })()}
 
           {/* Tags */}
           {article.tags.length > 0 && (

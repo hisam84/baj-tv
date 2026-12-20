@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   Newspaper,
@@ -59,7 +59,6 @@ export function AdminShell({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
   const [loggingOut, setLoggingOut] = React.useState(false);
 
@@ -68,12 +67,15 @@ export function AdminShell({
     setLoggingOut(true);
     try {
       await fetch("/api/auth/logout", { method: "POST" });
-      router.push("/admin/login");
-      router.refresh();
-    } finally {
+      window.location.assign("/admin/login");
+    } catch {
       setLoggingOut(false);
     }
   };
+
+  if (pathname === "/admin/login") {
+    return <div className="font-en min-h-screen bg-[#F8FAFC]">{children}</div>;
+  }
 
   const renderNav = () => (
     <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">

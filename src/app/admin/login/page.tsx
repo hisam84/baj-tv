@@ -1,11 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { useRouter } from "next/navigation";
-import { Lock, ArrowRight } from "lucide-react";
+import { Lock, ArrowRight, Loader2 } from "lucide-react";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -13,6 +11,7 @@ export default function AdminLoginPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (loading) return;
     setError("");
     setLoading(true);
     try {
@@ -24,13 +23,21 @@ export default function AdminLoginPage() {
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
         setError(data.error || "Sign in failed");
-      } else {
-        router.push("/admin");
-        router.refresh();
+        setLoading(false);
+        return;
       }
+
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next");
+      const destination =
+        next && next.startsWith("/admin") && !next.startsWith("/admin/login")
+          ? next
+          : "/admin";
+
+      // Full navigation ensures fresh Server Component layout state with the new session cookie
+      window.location.assign(destination);
     } catch {
       setError("Network error");
-    } finally {
       setLoading(false);
     }
   };
@@ -90,9 +97,13 @@ export default function AdminLoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E293B] disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#0F172A] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E293B] active:scale-[0.98] disabled:opacity-60"
           >
-            <Lock className="h-3.5 w-3.5" />
+            {loading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Lock className="h-3.5 w-3.5" />
+            )}
             {loading ? "Signing in..." : "Sign in"}
             {!loading && <ArrowRight className="h-3.5 w-3.5" />}
           </button>
