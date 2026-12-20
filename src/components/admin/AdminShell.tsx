@@ -20,6 +20,7 @@ import {
   ShieldCheck,
   Settings,
   LogOut,
+  Loader2,
   ExternalLink,
   X,
 } from "lucide-react";
@@ -60,11 +61,18 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = React.useState(false);
+  const [loggingOut, setLoggingOut] = React.useState(false);
 
   const handleLogout = async () => {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/admin/login");
-    router.refresh();
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+      router.push("/admin/login");
+      router.refresh();
+    } finally {
+      setLoggingOut(false);
+    }
   };
 
   const renderNav = () => (
@@ -81,7 +89,7 @@ export function AdminShell({
             key={item.href}
             href={item.href}
             onClick={() => setSidebarOpen(false)}
-            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition ${
+            className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition active:scale-[0.98] ${
               active
                 ? "bg-[#0F172A] text-white"
                 : "text-[#475569] hover:bg-[#F1F5F9] hover:text-[#0F172A]"
@@ -115,10 +123,15 @@ export function AdminShell({
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] transition hover:bg-red-50 hover:text-[#DC2626]"
+            disabled={loggingOut}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] transition hover:bg-red-50 hover:text-[#DC2626] active:scale-[0.98] disabled:opacity-60"
           >
-            <LogOut className="h-4 w-4" />
-            <span>Sign out</span>
+            {loggingOut ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <LogOut className="h-4 w-4" />
+            )}
+            <span>{loggingOut ? "Signing out..." : "Sign out"}</span>
           </button>
         </div>
       </aside>
@@ -149,10 +162,15 @@ export function AdminShell({
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] hover:bg-red-50 hover:text-[#DC2626]"
+                disabled={loggingOut}
+                className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#64748B] transition hover:bg-red-50 hover:text-[#DC2626] active:scale-[0.98] disabled:opacity-60"
               >
-                <LogOut className="h-4 w-4" />
-                <span>Sign out</span>
+                {loggingOut ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <LogOut className="h-4 w-4" />
+                )}
+                <span>{loggingOut ? "Signing out..." : "Sign out"}</span>
               </button>
             </div>
           </aside>

@@ -27,8 +27,8 @@ export function NewsCard({
 
   if (variant === "lead") {
     return (
-      <article className="group overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
-        <Link href={href} className="block">
+      <article className="group overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 active:scale-[0.99] dark:border-[#1E293B] dark:bg-[#111827]">
+        <Link href={href} className="block active:opacity-90">
           <div className="aspect-[16/9] w-full overflow-hidden bg-[#F1F5F9] dark:bg-[#0B1120]">
             {img && (
               <img
@@ -69,7 +69,7 @@ export function NewsCard({
 
   if (variant === "horizontal") {
     return (
-      <article className="group flex gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-3 transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
+      <article className="group flex gap-3.5 rounded-lg border border-[#E2E8F0] bg-white p-3 transition hover:border-[#DC2626]/40 active:scale-[0.99] dark:border-[#1E293B] dark:bg-[#111827]">
         <Link href={href} className="shrink-0 overflow-hidden rounded-md w-28 sm:w-36 aspect-[16/10] bg-[#F1F5F9] dark:bg-[#0B1120]">
           {img && (
             <img
@@ -111,7 +111,7 @@ export function NewsCard({
   if (variant === "compact") {
     return (
       <article className="group border-b border-[#E2E8F0] py-3 last:border-b-0 dark:border-[#1E293B]">
-        <Link href={href} className="flex items-start gap-3">
+        <Link href={href} className="flex items-start gap-3 transition active:opacity-75">
           <div className="min-w-0 flex-1">
             <h4 className="line-clamp-2 text-sm font-semibold leading-snug text-[#0F172A] transition group-hover:text-[#DC2626] dark:text-[#F1F5F9]">
               {article.title}
@@ -138,7 +138,7 @@ export function NewsCard({
   }
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 dark:border-[#1E293B] dark:bg-[#111827]">
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-[#E2E8F0] bg-white transition hover:border-[#DC2626]/40 active:scale-[0.99] dark:border-[#1E293B] dark:bg-[#111827]">
       <Link href={href} className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9] dark:bg-[#0B1120]">
         {img && (
           <img

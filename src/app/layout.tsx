@@ -1,6 +1,8 @@
+import * as React from "react";
 import type { Metadata } from "next";
 import { Hind_Siliguri, Inter } from "next/font/google";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
+import { NavigationProgress } from "@/components/ui/NavigationProgress";
 import { getSiteBaseUrl } from "@/lib/site-url";
 import "./globals.css";
 
@@ -51,6 +53,9 @@ export default function RootLayout({
           enableSystem={false}
           disableTransitionOnChange
         >
+          <React.Suspense fallback={null}>
+            <NavigationProgress />
+          </React.Suspense>
           {children}
         </ThemeProvider>
       </body>

@@ -65,7 +65,7 @@ export function PublicHeader({
           {/* Brand Row */}
           <div className="flex h-16 items-center justify-between gap-4 sm:h-20">
             <div className="flex items-center gap-3">
-              <Link href="/" className="flex items-center gap-2.5 group">
+              <Link href="/" className="flex items-center gap-2.5 group transition active:scale-[0.98]">
                 <img
                   src="/logo.png"
                   alt={siteName}
@@ -86,7 +86,7 @@ export function PublicHeader({
               <Link
                 href="/search"
                 aria-label="সংবাদ খুঁজুন"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#64748B] transition hover:border-[#DC2626]/40 hover:text-[#0F172A] dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8] dark:hover:text-white"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#64748B] transition hover:border-[#DC2626]/40 hover:text-[#0F172A] active:scale-[0.97] dark:border-[#1E293B] dark:bg-[#111827] dark:text-[#94A3B8] dark:hover:text-white"
               >
                 <Search className="h-4 w-4" />
                 <span className="hidden sm:inline">অনুসন্ধান</span>
@@ -132,7 +132,7 @@ export function PublicHeader({
                 <li key={item.id} className="group relative shrink-0">
                   <Link
                     href={item.href}
-                    className={`inline-flex items-center gap-1 rounded-md px-3 py-2 text-[15px] font-medium transition ${
+                    className={`inline-flex items-center gap-1 rounded-md px-3 py-2 text-[15px] font-medium transition active:scale-[0.97] ${
                       active
                         ? "bg-[#DC2626]/10 text-[#DC2626]"
                         : "text-[#0F172A] hover:bg-[#F8FAFC] hover:text-[#DC2626] dark:text-[#E2E8F0] dark:hover:bg-[#111827]"
