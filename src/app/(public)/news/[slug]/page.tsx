@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -13,7 +14,11 @@ import { PrintShareBar } from "@/components/frontend/PrintShareBar";
 import { CommentSection } from "@/components/frontend/CommentSection";
 import { ViewTracker } from "@/components/frontend/ViewTracker";
 import { LatestPopularTabs } from "@/components/frontend/LatestPopularTabs";
-import { AdSlotBanner } from "@/components/frontend/AdSlotBanner";
+import {
+  AdSlotBanner,
+  AdSlotCard,
+  getActiveAdsForPosition,
+} from "@/components/frontend/AdSlotBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -252,39 +257,139 @@ export default async function NewsDetailPage({
             </figure>
           )}
 
-          {/* Content HTML with inline ad */}
-          {(() => {
+          {/* Content HTML with inline ads distributed between paragraphs */}
+          {await (async () => {
             const safeHtml = sanitizeHtml(article.contentHtml);
-            const parts = safeHtml.split(/(<\/p>)/i);
-            // Each paragraph produces 2 entries (content + "</p>")
-            const paragraphCount = Math.floor(parts.length / 2);
-            if (paragraphCount >= 3) {
-              const splitIdx = 4; // after 2nd </p>
-              const firstHalf = parts.slice(0, splitIdx).join("");
-              const secondHalf = parts.slice(splitIdx).join("");
+            const inlineAds = await getActiveAdsForPosition("ARTICLE_INLINE");
+            if (inlineAds.length === 0) {
               return (
-                <>
-                  <div
-                    className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
-                    dangerouslySetInnerHTML={{ __html: firstHalf }}
-                  />
-                  <AdSlotBanner position="ARTICLE_INLINE" className="no-print my-6" />
-                  <div
-                    className="editorial-content text-[#1E293B] dark:text-[#E2E8F0]"
-                    dangerouslySetInnerHTML={{ __html: secondHalf }}
-                  />
-                </>
-              );
-            }
-            return (
-              <>
                 <div
                   className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
                   dangerouslySetInnerHTML={{ __html: safeHtml }}
                 />
-                <AdSlotBanner position="ARTICLE_INLINE" className="no-print mt-6" />
-              </>
-            );
+              );
+            }
+
+            const rawParts = safeHtml.split(/(<\/p>)/i);
+            const paragraphs: string[] = [];
+            for (let i = 0; i < rawParts.length; i += 2) {
+              const content = rawParts[i] || "";
+              const closeTag = rawParts[i + 1] || "";
+              const chunk = content + closeTag;
+              if (closeTag) {
+                paragraphs.push(chunk);
+              } else if (chunk.trim()) {
+                if (paragraphs.length > 0) {
+                  paragraphs[paragraphs.length - 1] += chunk;
+                } else {
+                  paragraphs.push(chunk);
+                }
+              }
+            }
+
+            const pCount = paragraphs.length;
+            const adCount = inlineAds.length;
+
+            // Single ad: keep existing placement (after 2nd paragraph if >= 3 paragraphs)
+            if (adCount === 1) {
+              if (pCount >= 3) {
+                return (
+                  <>
+                    <div
+                      className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
+                      dangerouslySetInnerHTML={{ __html: paragraphs.slice(0, 2).join("") }}
+                    />
+                    <AdSlotCard ad={inlineAds[0]} className="no-print my-6" />
+                    <div
+                      className="editorial-content text-[#1E293B] dark:text-[#E2E8F0]"
+                      dangerouslySetInnerHTML={{ __html: paragraphs.slice(2).join("") }}
+                    />
+                  </>
+                );
+              }
+              return (
+                <>
+                  <div
+                    className="editorial-content mt-6 text-[#1E293B] dark:text-[#E2E8F0]"
+                    dangerouslySetInnerHTML={{ __html: safeHtml }}
+                  />
+                  <AdSlotCard ad={inlineAds[0]} className="no-print mt-6" />
+                </>
+              );
+            }
+
+            // Multiple ads: spread evenly with news paragraphs in between
+            const insertAfter = new Map<number, typeof inlineAds>();
+            const trailingAds: typeof inlineAds = [];
+
+            if (pCount >= adCount + 1) {
+              let prev = 0;
+              for (let k = 0; k < adCount; k++) {
+                let target = Math.round(((k + 1) * pCount) / (adCount + 1));
+                const maxAllowed = pCount - (adCount - k);
+                if (target <= prev) target = prev + 1;
+                if (target > maxAllowed) target = maxAllowed;
+                prev = target;
+                const list = insertAfter.get(target) ?? [];
+                list.push(inlineAds[k]);
+                insertAfter.set(target, list);
+              }
+            } else {
+              // Short article fallback: place 1 ad after each available paragraph, rest spaced at end
+              inlineAds.forEach((ad, idx) => {
+                const slotIdx = idx + 1;
+                if (slotIdx < pCount) {
+                  const list = insertAfter.get(slotIdx) ?? [];
+                  list.push(ad);
+                  insertAfter.set(slotIdx, list);
+                } else {
+                  trailingAds.push(ad);
+                }
+              });
+            }
+
+            const blocks: ReactNode[] = [];
+            let buffer: string[] = [];
+            let isFirstTextBlock = true;
+
+            for (let i = 0; i < pCount; i++) {
+              buffer.push(paragraphs[i]);
+              const adsHere = insertAfter.get(i + 1);
+              if (adsHere && adsHere.length > 0) {
+                blocks.push(
+                  <div
+                    key={`p-block-${i}`}
+                    className={`editorial-content ${isFirstTextBlock ? "mt-6" : ""} text-[#1E293B] dark:text-[#E2E8F0]`}
+                    dangerouslySetInnerHTML={{ __html: buffer.join("") }}
+                  />
+                );
+                isFirstTextBlock = false;
+                buffer = [];
+                adsHere.forEach((ad, j) => {
+                  blocks.push(
+                    <AdSlotCard key={`ad-${ad.id}-${j}`} ad={ad} className="no-print my-6" />
+                  );
+                });
+              }
+            }
+
+            if (buffer.length > 0) {
+              blocks.push(
+                <div
+                  key="p-block-end"
+                  className={`editorial-content ${isFirstTextBlock ? "mt-6" : ""} text-[#1E293B] dark:text-[#E2E8F0]`}
+                  dangerouslySetInnerHTML={{ __html: buffer.join("") }}
+                />
+              );
+            }
+
+            trailingAds.forEach((ad) => {
+              blocks.push(
+                <AdSlotCard key={`ad-tail-${ad.id}`} ad={ad} className="no-print mt-6" />
+              );
+            });
+
+            return <>{blocks}</>;
           })()}
 
           {/* Tags */}
