@@ -6,6 +6,7 @@ import sharp, { type OverlayOptions } from "sharp";
 const UPLOAD_ROOT = path.join(process.cwd(), "public", "uploads");
 // High safety ceiling so large camera originals of any practical size are optimized smoothly
 const MAX_SAFETY_BYTES = 100 * 1024 * 1024; // 100MB
+const MAX_GIF_BYTES = 15 * 1024 * 1024; // 15MB safety ceiling for preserved animated GIFs
 
 const ALLOWED_MIME = new Set([
   "image/jpeg",
@@ -37,6 +38,7 @@ export interface StoredImageResult {
 export interface SaveUploadedImageOptions {
   reportedOriginalBytes?: number;
   watermark?: boolean;
+  preserveGif?: boolean;
 }
 
 let cachedServerLogoBuffer: Buffer | null = null;
@@ -93,7 +95,10 @@ export async function saveUploadedImage(
       : reportedOrOptions ?? {};
   const reportedOriginalBytes = opts.reportedOriginalBytes;
   const watermark = Boolean(opts.watermark);
-  const mimeOk = ALLOWED_MIME.has(file.type.toLowerCase());
+  const preserveGif = Boolean(opts.preserveGif);
+  const mimeLower = file.type.toLowerCase();
+  const isGif = mimeLower === "image/gif" || /\.gif$/i.test(file.name || "");
+  const mimeOk = ALLOWED_MIME.has(mimeLower);
   const extOk = ALLOWED_EXT.test(file.name || "");
   if (!mimeOk && !extOk) {
     throw new Error(
@@ -113,6 +118,52 @@ export async function saveUploadedImage(
   const now = new Date();
   const folder = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
   const id = crypto.randomBytes(8).toString("hex");
+
+  // Preserve animated GIFs verbatim when requested (e.g. Ad uploads)
+  if (preserveGif && isGif) {
+    if (inputBuffer.length > MAX_GIF_BYTES) {
+      throw new Error("Animated GIF exceeds the 15MB limit. Please compress the GIF and try again.");
+    }
+
+    let width = 0;
+    let height = 0;
+    try {
+      const meta = await sharp(inputBuffer, { animated: false, limitInputPixels: false }).metadata();
+      width = meta.width ?? 0;
+      height = meta.height ?? 0;
+    } catch {
+      // Fallback gracefully if metadata read fails
+    }
+
+    const filename = `${Date.now()}-${id}.gif`;
+    let url = `data:image/gif;base64,${inputBuffer.toString("base64")}`;
+
+    if (process.env.VERCEL !== "1") {
+      try {
+        const targetDir = path.join(UPLOAD_ROOT, folder);
+        await fs.mkdir(targetDir, { recursive: true });
+        await fs.writeFile(path.join(targetDir, filename), inputBuffer);
+        url = `/uploads/${folder}/${filename}`;
+      } catch (err) {
+        const code = (err as NodeJS.ErrnoException)?.code;
+        if (code !== "EROFS" && code !== "EACCES" && code !== "EPERM") {
+          throw err;
+        }
+      }
+    }
+
+    return {
+      url,
+      mimeType: "image/gif",
+      width,
+      height,
+      sizeBytes: inputBuffer.length,
+      originalBytes: inputBuffer.length,
+      savedPercent: 0,
+      filename,
+    };
+  }
+
   const filename = `${Date.now()}-${id}.webp`;
 
   // High-quality WebP pipeline: preserves sharp detail while dramatically shrinking file size

@@ -18,6 +18,7 @@ export async function POST(req: NextRequest) {
     const showInGallery = String(formData.get("showInGallery") ?? "true") === "true";
     const watermarkRequested = String(formData.get("watermark") ?? "false") === "true";
     const clientWatermarked = String(formData.get("clientWatermarked") ?? "false") === "true";
+    const preserveGif = String(formData.get("preserveGif") ?? "false") === "true";
     const rawOriginalSize = Number(formData.get("originalSize") || 0);
     const originalSize =
       Number.isFinite(rawOriginalSize) && rawOriginalSize > 0
@@ -31,6 +32,7 @@ export async function POST(req: NextRequest) {
     const stored = await saveUploadedImage(file, {
       reportedOriginalBytes: originalSize,
       watermark: watermarkRequested && !clientWatermarked,
+      preserveGif,
     });
 
     const item = showInGallery
@@ -55,7 +57,7 @@ export async function POST(req: NextRequest) {
       action: "UPLOAD",
       entityType: showInGallery ? "MEDIA" : "NEWS_IMAGE",
       entityId: item?.id ?? undefined,
-      details: `Uploaded WebP ${stored.url.startsWith("data:") ? stored.filename : stored.url} (${stored.sizeBytes}B, saved ${stored.savedPercent}%)`,
+      details: `Uploaded ${stored.mimeType === "image/gif" ? "GIF" : "WebP"} ${stored.url.startsWith("data:") ? stored.filename : stored.url} (${stored.sizeBytes}B, saved ${stored.savedPercent}%)`,
     });
 
     return NextResponse.json(

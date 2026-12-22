@@ -80,7 +80,12 @@ export default function AdminAdsPage() {
             </p>
           )}
           <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="Destination URL" className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm outline-none" />
-          <ImageUploader value={imageUrl} onChange={setImageUrl} label={position === "PHOTOCARD_BOTTOM" ? "Photocard Ad Banner (1080×150)" : "Banner Image"} />
+          <ImageUploader
+            value={imageUrl}
+            onChange={setImageUrl}
+            preserveGif
+            label={position === "PHOTOCARD_BOTTOM" ? "Photocard Ad Banner (1080×150)" : "Banner Image (GIF supported)"}
+          />
           <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white">
             <Plus className="h-3.5 w-3.5" /> Save Ad Slot
           </button>

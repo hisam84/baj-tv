@@ -14,6 +14,7 @@ interface UploadStats {
   savedPercent: number;
   width: number;
   height: number;
+  mimeType?: string;
 }
 
 export function ImageUploader({
@@ -21,11 +22,13 @@ export function ImageUploader({
   onChange,
   label = "Upload Image (Auto WebP)",
   watermark = false,
+  preserveGif = false,
 }: {
   value: string;
   onChange: (url: string) => void;
   label?: string;
   watermark?: boolean;
+  preserveGif?: boolean;
 }) {
   const [uploading, setUploading] = React.useState(false);
   const [progress, setProgress] = React.useState(0);
@@ -83,6 +86,9 @@ export function ImageUploader({
       if (watermark) {
         fd.append("watermark", "true");
         fd.append("clientWatermarked", String(optimized.watermarked));
+      }
+      if (preserveGif) {
+        fd.append("preserveGif", "true");
       }
 
       setProgress(50);
@@ -173,6 +179,8 @@ export function ImageUploader({
             ? stageLabel || "Optimizing & uploading WebP..."
             : watermark
             ? "Click to upload (Auto 15% Watermark + WebP)"
+            : preserveGif
+            ? "Click to upload (JPG/PNG → WebP, GIF → Animated GIF)"
             : "Click to upload (any size → auto WebP)"}
         </button>
       )}
@@ -180,11 +188,20 @@ export function ImageUploader({
         <div className="flex items-center gap-1.5 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] text-emerald-800">
           <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
           <span>
-            WebP: {formatBytes(stats.originalBytes)} →{" "}
-            <strong>{formatBytes(stats.sizeBytes)}</strong>
-            {stats.savedPercent > 0 ? ` (${stats.savedPercent}% saved)` : ""} ·{" "}
-            {stats.width}×{stats.height}
-            {watermark ? " · Watermarked" : ""}
+            {stats.mimeType === "image/gif" ? (
+              <>
+                GIF (Animated preserved): <strong>{formatBytes(stats.sizeBytes)}</strong>
+                {stats.width > 0 && stats.height > 0 ? ` · ${stats.width}×${stats.height}` : ""}
+              </>
+            ) : (
+              <>
+                WebP: {formatBytes(stats.originalBytes)} →{" "}
+                <strong>{formatBytes(stats.sizeBytes)}</strong>
+                {stats.savedPercent > 0 ? ` (${stats.savedPercent}% saved)` : ""} ·{" "}
+                {stats.width}×{stats.height}
+                {watermark ? " · Watermarked" : ""}
+              </>
+            )}
           </span>
         </div>
       )}

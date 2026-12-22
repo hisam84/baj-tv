@@ -808,6 +808,14 @@ export function PhotocardStudio({
                 })}
               </div>
 
+              {data.adImageUrl &&
+                (/\.gif(\?|$)/i.test(data.adImageUrl) ||
+                  data.adImageUrl.startsWith("data:image/gif")) && (
+                  <p className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-800">
+                    Note: GIF animations play in live preview, while downloaded PNG captures the first static frame.
+                  </p>
+                )}
+
               <div className="border-t border-[#F1F5F9] pt-2.5">
                 <button
                   type="button"
@@ -840,6 +848,7 @@ export function PhotocardStudio({
                     <ImageUploader
                       value={newAdImageUrl}
                       onChange={setNewAdImageUrl}
+                      preserveGif
                       label="Upload Ad Banner (Recommended: 1080×150 px)"
                     />
                     {adError && <p className="text-[11px] text-[#DC2626]">{adError}</p>}
