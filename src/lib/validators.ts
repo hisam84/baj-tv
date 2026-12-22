@@ -1,5 +1,33 @@
 import { z } from "zod";
 
+export function isSafeHref(value: string): boolean {
+  const trimmed = value.trim();
+  if (!trimmed) return true;
+  if (trimmed.startsWith("/") && !trimmed.startsWith("//")) return true;
+  if (trimmed.startsWith("#")) return true;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" || parsed.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+const safeOptionalUrlSchema = z
+  .string()
+  .optional()
+  .nullable()
+  .refine((val) => !val || isSafeHref(val), {
+    message: "Only http://, https://, or relative / URLs are allowed",
+  });
+
+const safeRequiredHrefSchema = z
+  .string()
+  .min(1, "URL is required")
+  .refine((val) => isSafeHref(val), {
+    message: "Only http://, https://, or relative / URLs are allowed",
+  });
+
 export const loginSchema = z.object({
   email: z.string().email("Enter a valid email address"),
   password: z.string().min(4, "Password is required"),
@@ -79,7 +107,7 @@ export const adSlotSchema = z.object({
   ]),
   type: z.enum(["IMAGE", "HTML"]).default("IMAGE"),
   imageUrl: z.string().optional().nullable(),
-  linkUrl: z.string().optional().nullable(),
+  linkUrl: safeOptionalUrlSchema,
   htmlCode: z.string().optional().nullable(),
   isActive: z.boolean().default(true),
   order: z.coerce.number().int().default(0),
@@ -88,7 +116,7 @@ export const adSlotSchema = z.object({
 export const menuItemSchema = z.object({
   location: z.enum(["HEADER", "FOOTER"]).default("HEADER"),
   label: z.string().min(1, "Label is required"),
-  href: z.string().min(1, "URL is required"),
+  href: safeRequiredHrefSchema,
   parentId: z.string().optional().nullable(),
   order: z.coerce.number().int().default(0),
   isActive: z.boolean().default(true),

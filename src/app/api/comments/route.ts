@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { commentSubmitSchema } from "@/lib/validators";
 import { verifyCaptchaToken } from "@/lib/captcha";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function POST(req: NextRequest) {
   try {
@@ -16,6 +17,14 @@ export async function POST(req: NextRequest) {
 
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "127.0.0.1";
+
+    const rate = checkRateLimit(`comment:${ip}`, 5, 10 * 60 * 1000);
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: "অনেক দ্রুত মন্তব্য জমা দিচ্ছেন। কিছুক্ষণ পর আবার চেষ্টা করুন।" },
+        { status: 429, headers: { "Retry-After": String(rate.retryAfterSeconds) } }
+      );
+    }
 
     const captcha = await verifyCaptchaToken(parsed.data.captchaToken, ip);
     if (!captcha.ok) {

@@ -115,8 +115,13 @@ function escapeXml(str: string): string {
     .replace(/'/g, "&apos;");
 }
 
+function safeHexColor(hex: string, fallback = "#0F172A"): string {
+  const clean = String(hex ?? "").trim();
+  return /^#[0-9a-fA-F]{3,8}$/.test(clean) ? clean : fallback;
+}
+
 function hexToRgb(hex: string): { r: number; g: number; b: number } {
-  const clean = hex.replace("#", "").trim();
+  const clean = safeHexColor(hex).replace("#", "");
   const full =
     clean.length === 3
       ? clean
@@ -313,6 +318,16 @@ function renderBottomAdSvg(
 }
 
 export function buildPhotocardSvg(data: PhotocardData): string {
+  const rawData = data;
+  const safeData: PhotocardData = {
+    ...rawData,
+    primaryColor: safeHexColor(rawData.primaryColor, "#0F172A"),
+    accentColor: safeHexColor(rawData.accentColor, "#DC2626"),
+    textColor: safeHexColor(rawData.textColor, "#FFFFFF"),
+    badgeTextColor: safeHexColor(rawData.badgeTextColor, "#FFFFFF"),
+    surfaceBgColor: safeHexColor(rawData.surfaceBgColor, "#FFFFFF"),
+  };
+  data = safeData;
   const { width, height } = getTemplateDimensions(data.template);
   const fontStack = "'Hind Siliguri', 'Inter', Arial, sans-serif";
   const imgHref = data.imageUrl || "";

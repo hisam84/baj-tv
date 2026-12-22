@@ -4,6 +4,7 @@ import {
   sanitizeHtml,
   type AdDisplayPosition,
 } from "@/lib/settings";
+import { isSafeHref } from "@/lib/validators";
 
 export async function getActiveAdsForPosition(position: string) {
   const displaySettings = await getAdDisplaySettings();
@@ -54,7 +55,7 @@ export function AdSlotCard({
     </div>
   );
 
-  if (ad.linkUrl) {
+  if (ad.linkUrl && isSafeHref(ad.linkUrl)) {
     return (
       <a href={ad.linkUrl} target="_self" rel="noopener noreferrer" className="block">
         {content}

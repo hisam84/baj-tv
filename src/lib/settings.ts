@@ -112,19 +112,41 @@ export async function getAdDisplaySettings(): Promise<AdDisplaySettings> {
 }
 
 export function sanitizeHtml(html: string): string {
-  return html
-    .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, "")
-    .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "")
-    .replace(/<(iframe|object|embed|form|input|button|meta|link|base)[\s\S]*?>[\s\S]*?<\/\1>/gi, "")
-    .replace(/<(iframe|object|embed|form|input|button|meta|link|base)\b[^>]*\/?>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*"[^"]*"/gi, "")
-    .replace(/\son[a-z]+\s*=\s*'[^']*'/gi, "")
-    .replace(/\son[a-z]+\s*=\s*[^\s>]+/gi, "")
-    .replace(/\ssrcdoc\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "")
-    .replace(/data:\s*text\/html/gi, "")
-    // Automatically enable lazy loading & async decoding on inline article images
-    .replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
+  // Multi-pass defensive sanitization (for full parser-grade guarantees, swap in isomorphic-dompurify)
+  let out = String(html ?? "");
+  let prev = "";
+  let iterations = 0;
+
+  // Iterate until stable to defeat nested tag reconstruction
+  while (out !== prev && iterations < 5) {
+    prev = out;
+    out = out
+      .replace(/<!--[\s\S]*?-->/g, "")
+      .replace(
+        /<(script|style|iframe|object|embed|form|input|button|select|textarea|meta|link|base|svg|math|template|title|noscript)[\s\S]*?<\/\1\s*>/gi,
+        ""
+      )
+      .replace(
+        /<\/?(script|style|iframe|object|embed|form|input|button|select|textarea|meta|link|base|svg|math|template|title|noscript)\b[^>]*>/gi,
+        ""
+      )
+      .replace(/\s+on[a-z0-9_-]+\s*=\s*"[^"]*"/gi, "")
+      .replace(/\s+on[a-z0-9_-]+\s*=\s*'[^']*'/gi, "")
+      .replace(/\s+on[a-z0-9_-]+\s*=\s*[^\s>]+/gi, "")
+      .replace(/\s+(srcdoc|formaction)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+      .replace(
+        /\s+(href|src|xlink:href)\s*=\s*(["'])\s*(?:javascript|vbscript|data:\s*text\/html)[^"']*\2/gi,
+        ' $1="#"'
+      )
+      .replace(
+        /\s+(href|src|xlink:href)\s*=\s*(?:javascript|vbscript|data:\s*text\/html)[^\s>]*/gi,
+        ' $1="#"'
+      );
+    iterations++;
+  }
+
+  // Automatically enable lazy loading & async decoding on inline article images
+  return out.replace(/<img\b(?![^>]*\bloading=)/gi, '<img loading="lazy" decoding="async"');
 }
 
 export function extractYouTubeEmbedUrl(url: string): string | null {

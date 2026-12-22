@@ -1,7 +1,37 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { requireApiAuth } from "@/lib/auth";
 import { logActivity } from "@/lib/activity-log";
+
+const ALLOWED_SETTING_KEYS = new Set(["general", "seo", "captcha", "ads_display"]);
+
+const backupRestoreSchema = z.object({
+  data: z.object({
+    siteSettings: z
+      .array(
+        z.object({
+          key: z.string().min(1).max(64),
+          value: z.string().max(50_000),
+        })
+      )
+      .max(50)
+      .optional(),
+    staticPages: z
+      .array(
+        z.object({
+          title: z.string().min(1).max(300),
+          slug: z.string().min(1).max(200),
+          contentHtml: z.string().max(200_000).optional(),
+          metaTitle: z.string().max(300).optional().nullable(),
+          metaDescription: z.string().max(500).optional().nullable(),
+          isPublished: z.boolean().optional(),
+        })
+      )
+      .max(100)
+      .optional(),
+  }),
+});
 
 export async function GET() {
   const auth = await requireApiAuth();
@@ -79,65 +109,56 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const body = (await req.json()) as {
-      data?: {
-        siteSettings?: Array<{ key: string; value: string }>;
-        staticPages?: Array<{
-          title: string;
-          slug: string;
-          contentHtml: string;
-          metaTitle?: string | null;
-          metaDescription?: string | null;
-          isPublished?: boolean;
-        }>;
-      };
-    };
-
-    if (!body?.data || typeof body.data !== "object") {
+    const rawBody = await req.json();
+    const parsed = backupRestoreSchema.safeParse(rawBody);
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Invalid backup payload format" },
+        { error: parsed.error.issues[0]?.message || "Invalid backup payload format" },
         { status: 400 }
       );
     }
 
+    const body = parsed.data;
     let restoredSettings = 0;
     if (Array.isArray(body.data.siteSettings)) {
       for (const s of body.data.siteSettings) {
-        if (s.key && typeof s.value === "string") {
-          await prisma.siteSetting.upsert({
-            where: { key: s.key },
-            update: { value: s.value },
-            create: { key: s.key, value: s.value },
-          });
-          restoredSettings++;
+        if (!ALLOWED_SETTING_KEYS.has(s.key)) continue;
+        try {
+          JSON.parse(s.value);
+        } catch {
+          continue;
         }
+        await prisma.siteSetting.upsert({
+          where: { key: s.key },
+          update: { value: s.value },
+          create: { key: s.key, value: s.value },
+        });
+        restoredSettings++;
       }
     }
 
     let restoredPages = 0;
     if (Array.isArray(body.data.staticPages)) {
       for (const p of body.data.staticPages) {
-        if (p.slug && p.title) {
-          await prisma.staticPage.upsert({
-            where: { slug: p.slug },
-            update: {
-              title: p.title,
-              contentHtml: p.contentHtml || "",
-              metaTitle: p.metaTitle ?? null,
-              metaDescription: p.metaDescription ?? null,
-              isPublished: p.isPublished !== false,
-            },
-            create: {
-              title: p.title,
-              slug: p.slug,
-              contentHtml: p.contentHtml || "",
-              metaTitle: p.metaTitle ?? null,
-              metaDescription: p.metaDescription ?? null,
-              isPublished: p.isPublished !== false,
-            },
-          });
-          restoredPages++;
-        }
+        await prisma.staticPage.upsert({
+          where: { slug: p.slug },
+          update: {
+            title: p.title,
+            contentHtml: p.contentHtml || "",
+            metaTitle: p.metaTitle ?? null,
+            metaDescription: p.metaDescription ?? null,
+            isPublished: p.isPublished !== false,
+          },
+          create: {
+            title: p.title,
+            slug: p.slug,
+            contentHtml: p.contentHtml || "",
+            metaTitle: p.metaTitle ?? null,
+            metaDescription: p.metaDescription ?? null,
+            isPublished: p.isPublished !== false,
+          },
+        });
+        restoredPages++;
       }
     }
 

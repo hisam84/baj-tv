@@ -19,10 +19,9 @@ const ALLOWED_MIME = new Set([
   "image/tiff",
   "image/heic",
   "image/heif",
-  "image/svg+xml",
 ]);
 
-const ALLOWED_EXT = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|heic|heif|svg)$/i;
+const ALLOWED_EXT = /\.(jpe?g|png|webp|gif|avif|bmp|tiff?|heic|heif)$/i;
 
 export interface StoredImageResult {
   url: string;

@@ -108,8 +108,40 @@ export async function requireApiAuth(permission?: string) {
   if (!session) {
     return { session: null, error: "Unauthorized", status: 401 as const };
   }
-  if (permission && !hasPermission(session, permission)) {
+
+  // Re-verify active status and fresh role/permissions from DB so revocations take effect immediately
+  const dbUser = await prisma.user.findUnique({
+    where: { id: session.userId },
+    select: {
+      id: true,
+      email: true,
+      name: true,
+      isActive: true,
+      role: { select: { name: true, permissions: true } },
+    },
+  });
+
+  if (!dbUser || !dbUser.isActive) {
+    return { session: null, error: "Unauthorized", status: 401 as const };
+  }
+
+  let freshPermissions: Record<string, boolean> = {};
+  try {
+    freshPermissions = JSON.parse(dbUser.role.permissions) as Record<string, boolean>;
+  } catch {
+    freshPermissions = {};
+  }
+
+  const freshSession: SessionPayload = {
+    userId: dbUser.id,
+    email: dbUser.email,
+    name: dbUser.name,
+    role: dbUser.role.name,
+    permissions: freshPermissions,
+  };
+
+  if (permission && !hasPermission(freshSession, permission)) {
     return { session: null, error: "Forbidden", status: 403 as const };
   }
-  return { session, error: null, status: 200 as const };
+  return { session: freshSession, error: null, status: 200 as const };
 }
