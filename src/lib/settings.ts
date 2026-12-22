@@ -32,6 +32,27 @@ export interface SeoSettings {
   googleSiteVerification: string;
 }
 
+export type AdDisplayPosition =
+  | "HEADER_BANNER"
+  | "SIDEBAR_TOP"
+  | "SIDEBAR_MID"
+  | "HOME_MID"
+  | "ARTICLE_INLINE"
+  | "FOOTER_BANNER"
+  | "PHOTOCARD_BOTTOM";
+
+export type AdDisplaySettings = Record<AdDisplayPosition, number>;
+
+export const DEFAULT_AD_DISPLAY_SETTINGS: AdDisplaySettings = {
+  HEADER_BANNER: 1,
+  SIDEBAR_TOP: 1,
+  SIDEBAR_MID: 1,
+  HOME_MID: 1,
+  ARTICLE_INLINE: 1,
+  FOOTER_BANNER: 1,
+  PHOTOCARD_BOTTOM: 10,
+};
+
 export const DEFAULT_GENERAL_SETTINGS: GeneralSettings = {
   siteName: "বাজ টিভি",
   siteNameEn: "Baj TV",
@@ -84,6 +105,10 @@ export async function getGeneralSettings(): Promise<GeneralSettings> {
 
 export async function getSeoSettings(): Promise<SeoSettings> {
   return getSetting("seo", DEFAULT_SEO_SETTINGS);
+}
+
+export async function getAdDisplaySettings(): Promise<AdDisplaySettings> {
+  return getSetting("ads_display", DEFAULT_AD_DISPLAY_SETTINGS);
 }
 
 export function sanitizeHtml(html: string): string {

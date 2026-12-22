@@ -45,6 +45,48 @@ export async function PUT(
   return NextResponse.json({ item });
 }
 
+export async function PATCH(
+  req: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  const auth = await requireApiAuth("ads");
+  if (!auth.session) {
+    return NextResponse.json({ error: auth.error }, { status: auth.status });
+  }
+  const { id } = await context.params;
+  const body = (await req.json()) as { isActive?: unknown; order?: unknown };
+  const data: { isActive?: boolean; order?: number } = {};
+
+  if (typeof body.isActive === "boolean") {
+    data.isActive = body.isActive;
+  }
+  if (body.order !== undefined) {
+    const parsedOrder = Number(body.order);
+    if (!Number.isFinite(parsedOrder) || !Number.isInteger(parsedOrder) || parsedOrder < 0) {
+      return NextResponse.json({ error: "Order must be a non-negative integer" }, { status: 400 });
+    }
+    data.order = parsedOrder;
+  }
+  if (Object.keys(data).length === 0) {
+    return NextResponse.json({ error: "No valid fields provided" }, { status: 400 });
+  }
+
+  const item = await prisma.adSlot.update({
+    where: { id },
+    data,
+  });
+  await logActivity({
+    userId: auth.session.userId,
+    action: "UPDATE",
+    entityType: "AD",
+    entityId: id,
+    details: `Updated ad slot "${item.name}" (${Object.entries(data)
+      .map(([k, v]) => `${k}=${v}`)
+      .join(", ")})`,
+  });
+  return NextResponse.json({ item });
+}
+
 export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
