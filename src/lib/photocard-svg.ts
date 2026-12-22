@@ -69,6 +69,9 @@ export const PHOTOCARD_PRESETS: PhotocardPreset[] = [
 
 export type PhotocardLogoPosition = "top-left" | "top-right";
 
+export const PHOTOCARD_AD_HEIGHT = 150;
+export const PHOTOCARD_AD_WIDTH = 1080;
+
 export interface PhotocardData {
   template: PhotocardTemplateId;
   headline: string;
@@ -87,6 +90,7 @@ export interface PhotocardData {
   imageOffsetY?: number;
   logoUrl: string;
   logoPosition: PhotocardLogoPosition;
+  adImageUrl?: string;
   primaryColor: string;
   accentColor: string;
   textColor: string;
@@ -288,27 +292,66 @@ const LOGO_SHADOW_FILTER = `<filter id="logo-shadow" x="-20%" y="-20%" width="14
       <feDropShadow dx="0" dy="3" stdDeviation="6" flood-color="#000000" flood-opacity="0.35"/>
     </filter>`;
 
+function renderBottomAdSvg(
+  adHref: string,
+  width: number,
+  adY: number,
+  adH: number,
+  isLightSurface: boolean
+): string {
+  if (!adHref) return "";
+  const dividerColor = isLightSurface ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.22)";
+  return `
+  <!-- Bottom Ad Banner (${width}x${adH}) -->
+  <g>
+    <rect x="0" y="${adY}" width="${width}" height="${adH}" fill="#FFFFFF"/>
+    <svg x="0" y="${adY}" width="${width}" height="${adH}" overflow="hidden">
+      <image href="${escapeXml(adHref)}" x="0" y="0" width="${width}" height="${adH}" preserveAspectRatio="xMidYMid slice"/>
+    </svg>
+    <line x1="0" y1="${adY + 0.5}" x2="${width}" y2="${adY + 0.5}" stroke="${dividerColor}" stroke-width="1"/>
+  </g>`;
+}
+
 export function buildPhotocardSvg(data: PhotocardData): string {
   const { width, height } = getTemplateDimensions(data.template);
   const fontStack = "'Hind Siliguri', 'Inter', Arial, sans-serif";
   const imgHref = data.imageUrl || "";
+  const adHref = (data.adImageUrl || "").trim();
+  const hasAd = Boolean(adHref);
+  const adY = hasAd ? height - PHOTOCARD_AD_HEIGHT : height;
   const isPrimaryLight = isLightColor(data.primaryColor);
 
   // Template 1: Glass Box (4:5 Portrait)
   if (data.template === "glass") {
     const cardX = 52;
-    const cardY = 748;
     const cardW = width - 104;
-    const cardH = 548;
+    const cardY = hasAd ? 668 : 748;
+    const cardH = hasAd ? 500 : 548;
+    const bgH = hasAd ? adY : height;
     const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 60, 26);
-    const headlineStartY =
-      lines.length <= 2 ? cardY + 240 : lines.length === 3 ? cardY + 205 : cardY + 185;
+    const headlineStartY = hasAd
+      ? lines.length <= 2
+        ? cardY + 216
+        : lines.length === 3
+        ? cardY + 186
+        : cardY + 166
+      : lines.length <= 2
+      ? cardY + 240
+      : lines.length === 3
+      ? cardY + 205
+      : cardY + 185;
     const headlineColor = isPrimaryLight ? "#0F172A" : data.textColor;
     const subMetaColor = isPrimaryLight ? "#334155" : rgba("#FFFFFF", 0.9);
     const badgeBg = data.accentColor;
     const badgeText = data.badgeTextColor;
     const catText = data.category.trim() || "জাতীয়";
     const catW = Math.max(150, Math.min(340, catText.length * 22 + 56));
+    const catY = hasAd ? cardY + 38 : cardY + 46;
+    const catH = hasAd ? 48 : 52;
+    const catTextY = hasAd ? cardY + 70 : cardY + 80;
+    const dividerY = hasAd ? cardY + cardH - 76 : cardY + cardH - 86;
+    const brandY = hasAd ? cardY + cardH - 30 : cardY + cardH - 36;
+    const ctaY = hasAd ? cardY + cardH - 32 : cardY + cardH - 38;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
@@ -330,14 +373,14 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   </defs>
 
   <!-- Full bleed background image -->
-  <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  ${renderBgImageSvg(imgHref, width, height, data)}
-  <rect width="${width}" height="${height}" fill="url(#top-vignette)"/>
+  <rect width="${width}" height="${bgH}" fill="${data.primaryColor}"/>
+  ${renderBgImageSvg(imgHref, width, bgH, data)}
+  <rect width="${width}" height="${bgH}" fill="url(#top-vignette)"/>
   ${renderCornerLogoSvg(data, width)}
 
   <!-- Frosted Glass Card Layer -->
   <g clip-path="url(#glass-card-clip)">
-    ${renderBgImageSvg(imgHref, width, height, data, 'filter="url(#glass-blur)"')}
+    ${renderBgImageSvg(imgHref, width, bgH, data, 'filter="url(#glass-blur)"')}
     <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" fill="url(#glass-tint)"/>
   </g>
   <rect x="${cardX}" y="${cardY}" width="${cardW}" height="${cardH}" rx="28" ry="28" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="2"/>
@@ -345,13 +388,13 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <!-- Category Pill & Date -->
   ${
     data.showCategory
-      ? `<rect x="${cardX + 44}" y="${cardY + 46}" width="${catW}" height="52" rx="26" fill="${badgeBg}"/>
-  <text x="${cardX + 44 + catW / 2}" y="${cardY + 80}" text-anchor="middle" fill="${badgeText}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(catText)}</text>`
+      ? `<rect x="${cardX + 44}" y="${catY}" width="${catW}" height="${catH}" rx="${catH / 2}" fill="${badgeBg}"/>
+  <text x="${cardX + 44 + catW / 2}" y="${catTextY}" text-anchor="middle" fill="${badgeText}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(catText)}</text>`
       : ""
   }
   ${
     data.showDate
-      ? `<text x="${cardX + cardW - 44}" y="${cardY + 80}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      ? `<text x="${cardX + cardW - 44}" y="${catTextY}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
       : ""
   }
 
@@ -370,15 +413,16 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   </text>
 
   <!-- Subtle bottom divider -->
-  <line x1="${cardX + 44}" y1="${cardY + cardH - 86}" x2="${cardX + cardW - 44}" y2="${cardY + cardH - 86}" stroke="${isPrimaryLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)"}" stroke-width="1.5"/>
+  <line x1="${cardX + 44}" y1="${dividerY}" x2="${cardX + cardW - 44}" y2="${dividerY}" stroke="${isPrimaryLight ? "rgba(15,23,42,0.12)" : "rgba(255,255,255,0.18)"}" stroke-width="1.5"/>
 
   <!-- Brand (left) & Optional CTA (right) -->
-  ${renderBrandTextSvg(data, cardX + 44, cardY + cardH - 36, "start", headlineColor, 32)}
+  ${renderBrandTextSvg(data, cardX + 44, brandY, "start", headlineColor, 32)}
   ${
     data.showCta && data.ctaText.trim()
-      ? `<text x="${cardX + cardW - 44}" y="${cardY + cardH - 38}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="24">${escapeXml(data.ctaText)}</text>`
+      ? `<text x="${cardX + cardW - 44}" y="${ctaY}" text-anchor="end" fill="${subMetaColor}" font-family="${fontStack}" font-weight="500" font-size="24">${escapeXml(data.ctaText)}</text>`
       : ""
   }
+  ${renderBottomAdSvg(adHref, width, adY, PHOTOCARD_AD_HEIGHT, isPrimaryLight)}
 </svg>`;
   }
 
@@ -386,20 +430,49 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   if (data.template === "framed") {
     const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 58, 26);
     const boxX = 64;
-    const boxY = lines.length >= 3 ? 756 : 792;
+    const boxY = hasAd
+      ? lines.length >= 3
+        ? 656
+        : 692
+      : lines.length >= 3
+      ? 756
+      : 792;
     const boxW = width - 128;
-    const boxH = lines.length >= 4 ? 330 : lines.length === 3 ? 306 : 248;
-    const textStartY =
-      lines.length === 1
-        ? boxY + 142
+    const boxH = hasAd
+      ? lines.length >= 4
+        ? 320
+        : lines.length === 3
+        ? 296
+        : 238
+      : lines.length >= 4
+      ? 330
+      : lines.length === 3
+      ? 306
+      : 248;
+    const textStartY = hasAd
+      ? lines.length === 1
+        ? boxY + 134
         : lines.length === 2
-        ? boxY + 104
-        : boxY + 90;
+        ? boxY + 98
+        : boxY + 84
+      : lines.length === 1
+      ? boxY + 142
+      : lines.length === 2
+      ? boxY + 104
+      : boxY + 90;
     const fg = isPrimaryLight ? "#0F172A" : data.textColor;
     const strokeColor = isPrimaryLight ? "rgba(15,23,42,0.6)" : "rgba(255,255,255,0.88)";
     const gridColor = isPrimaryLight ? "rgba(15,23,42,0.06)" : "rgba(255,255,255,0.10)";
     const ctaText = data.ctaText.trim() || "বিস্তারিত কমেন্টে";
     const ctaW = Math.max(220, Math.min(360, ctaText.length * 16 + 70));
+    const gradH = hasAd ? adY : height;
+    const bgImgH = hasAd ? 900 : 1020;
+    const gridY = hasAd ? 950 : 1090;
+    const gridH = hasAd ? 250 : 260;
+    const brandY = hasAd ? boxY + boxH + 62 : boxY + boxH + 78;
+    const bottomTextY = hasAd ? 1150 : 1286;
+    const bottomRectY = hasAd ? 1114 : 1248;
+    const bottomRectH = hasAd ? 54 : 58;
 
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
@@ -416,13 +489,13 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   </defs>
 
   <!-- Photo & gradient fade -->
-  <rect width="${width}" height="${height}" fill="${data.primaryColor}"/>
-  ${renderBgImageSvg(imgHref, width, 1020, data)}
-  <rect width="${width}" height="${height}" fill="url(#framed-grad)"/>
+  <rect width="${width}" height="${gradH}" fill="${data.primaryColor}"/>
+  ${renderBgImageSvg(imgHref, width, bgImgH, data)}
+  <rect width="${width}" height="${gradH}" fill="url(#framed-grad)"/>
 
   <!-- Subtle bottom corner grid overlays -->
-  <rect x="0" y="1090" width="240" height="260" fill="url(#corner-grid)"/>
-  <rect x="${width - 240}" y="1090" width="240" height="260" fill="url(#corner-grid)"/>
+  <rect x="0" y="${gridY}" width="240" height="${gridH}" fill="url(#corner-grid)"/>
+  <rect x="${width - 240}" y="${gridY}" width="240" height="${gridH}" fill="url(#corner-grid)"/>
 
   <!-- Corner Logo -->
   ${renderCornerLogoSvg(data, width)}
@@ -457,20 +530,21 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   </text>
 
   <!-- Brand name below frame -->
-  ${renderBrandTextSvg(data, width / 2, boxY + boxH + 78, "middle", fg, 42)}
+  ${renderBrandTextSvg(data, width / 2, brandY, "middle", fg, 42)}
 
   <!-- Bottom Row: Date (left) + CTA pill (right/center) -->
   ${
     data.showDate
-      ? `<text x="64" y="1286" text-anchor="start" fill="${isPrimaryLight ? "#334155" : "rgba(255,255,255,0.9)"}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      ? `<text x="64" y="${bottomTextY}" text-anchor="start" fill="${isPrimaryLight ? "#334155" : "rgba(255,255,255,0.9)"}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
       : ""
   }
   ${
     data.showCta && ctaText
-      ? `<rect x="${data.showDate ? width - ctaW - 64 : (width - ctaW) / 2}" y="1248" width="${ctaW}" height="58" rx="14" fill="${isPrimaryLight ? data.accentColor : "#FFFFFF"}"/>
-  <text x="${data.showDate ? width - ctaW / 2 - 64 : width / 2}" y="1286" text-anchor="middle" fill="${isPrimaryLight ? "#FFFFFF" : "#0F172A"}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(ctaText)}</text>`
+      ? `<rect x="${data.showDate ? width - ctaW - 64 : (width - ctaW) / 2}" y="${bottomRectY}" width="${ctaW}" height="${bottomRectH}" rx="14" fill="${isPrimaryLight ? data.accentColor : "#FFFFFF"}"/>
+  <text x="${data.showDate ? width - ctaW / 2 - 64 : width / 2}" y="${bottomTextY}" text-anchor="middle" fill="${isPrimaryLight ? "#FFFFFF" : "#0F172A"}" font-family="${fontStack}" font-weight="700" font-size="26">${escapeXml(ctaText)}</text>`
       : ""
   }
+  ${renderBottomAdSvg(adHref, width, adY, PHOTOCARD_AD_HEIGHT, isPrimaryLight)}
 </svg>`;
   }
 
@@ -480,10 +554,27 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   const headlineCol = isSurfLight ? "#0F172A" : "#FFFFFF";
   const metaCol = isSurfLight ? "#334155" : "#CBD5E1";
   const { lines, fontSize, lineHeight } = fitHeadline(data.headline, 64, 24);
-  const headlineStartY = lines.length <= 2 ? 930 : lines.length === 3 ? 895 : 875;
+  const photoH = hasAd ? 670 : 790;
+  const ctaRectY = hasAd ? 628 : 742;
+  const ctaRectH = hasAd ? 58 : 62;
+  const ctaTextY = hasAd ? 666 : 782;
+  const headlineStartY = hasAd
+    ? lines.length <= 2
+      ? 806
+      : lines.length === 3
+      ? 774
+      : 756
+    : lines.length <= 2
+    ? 930
+    : lines.length === 3
+    ? 895
+    : 875;
   const ctaText = data.ctaText.trim() || "বিস্তারিত কমেন্টে";
   const ctaW = Math.max(240, Math.min(380, ctaText.length * 17 + 72));
-  const dividerY = 1236;
+  const brandY = hasAd ? 1044 : 1178;
+  const brandFontSize = hasAd ? 48 : 50;
+  const dividerY = hasAd ? 1098 : 1236;
+  const dateY = hasAd ? 1148 : 1290;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
   <defs>
@@ -500,8 +591,8 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <rect width="${width}" height="${height}" fill="${surface}"/>
 
   <!-- Top Editorial Photo -->
-  ${renderBgImageSvg(imgHref, width, 790, data)}
-  <rect x="0" y="0" width="${width}" height="790" fill="url(#editorial-fade)"/>
+  ${renderBgImageSvg(imgHref, width, photoH, data)}
+  <rect x="0" y="0" width="${width}" height="${photoH}" fill="url(#editorial-fade)"/>
 
   <!-- Corner Logo -->
   ${renderCornerLogoSvg(data, width)}
@@ -521,8 +612,8 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   <!-- Horizon Pill CTA Badge -->
   ${
     data.showCta && ctaText
-      ? `<rect x="${(width - ctaW) / 2}" y="742" width="${ctaW}" height="62" rx="18" fill="${data.accentColor}"/>
-  <text x="${width / 2}" y="782" text-anchor="middle" fill="${data.badgeTextColor}" font-family="${fontStack}" font-weight="700" font-size="28">${escapeXml(ctaText)}</text>`
+      ? `<rect x="${(width - ctaW) / 2}" y="${ctaRectY}" width="${ctaW}" height="${ctaRectH}" rx="18" fill="${data.accentColor}"/>
+  <text x="${width / 2}" y="${ctaTextY}" text-anchor="middle" fill="${data.badgeTextColor}" font-family="${fontStack}" font-weight="700" font-size="28">${escapeXml(ctaText)}</text>`
       : ""
   }
 
@@ -541,15 +632,16 @@ export function buildPhotocardSvg(data: PhotocardData): string {
   </text>
 
   <!-- Brand Name -->
-  ${renderBrandTextSvg(data, width / 2, 1178, "middle", data.accentColor, 50)}
+  ${renderBrandTextSvg(data, width / 2, brandY, "middle", data.accentColor, brandFontSize)}
 
   <!-- Subtle Bottom Divider & Date Footer (Copyright Removed) -->
   <line x1="250" y1="${dividerY}" x2="${width - 250}" y2="${dividerY}" stroke="${data.accentColor}" stroke-width="2.5" stroke-opacity="0.7"/>
   ${
     data.showDate
-      ? `<text x="${width / 2}" y="1290" text-anchor="middle" fill="${metaCol}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
+      ? `<text x="${width / 2}" y="${dateY}" text-anchor="middle" fill="${metaCol}" font-family="${fontStack}" font-weight="500" font-size="26">${escapeXml(data.dateText)}</text>`
       : ""
   }
+  ${renderBottomAdSvg(adHref, width, adY, PHOTOCARD_AD_HEIGHT, isSurfLight)}
 </svg>`;
 }
 

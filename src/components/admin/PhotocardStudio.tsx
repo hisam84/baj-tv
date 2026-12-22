@@ -6,14 +6,17 @@ import {
   Image as ImageIcon,
   LayoutTemplate,
   Maximize2,
+  Megaphone,
   Minimize2,
   Palette,
+  Plus,
   RotateCcw,
   Sparkles,
   Type,
   Upload,
   X,
 } from "lucide-react";
+import { ImageUploader } from "@/components/admin/ImageUploader";
 import {
   buildPhotocardSvg,
   getTemplateDimensions,
@@ -30,6 +33,12 @@ export interface NewsOption {
   categoryName: string;
   dateText: string;
   featuredImage: string;
+}
+
+export interface PhotocardAdOption {
+  id: string;
+  name: string;
+  imageUrl: string;
 }
 
 type MobileTab = "template" | "style" | "text" | "export";
@@ -64,10 +73,12 @@ function suggestHighlight(title: string): string {
 
 export function PhotocardStudio({
   newsList,
+  adOptions = [],
   defaultDate,
   defaultBrand,
 }: {
   newsList: NewsOption[];
+  adOptions?: PhotocardAdOption[];
   defaultDate: string;
   defaultBrand: string;
 }) {
@@ -91,12 +102,21 @@ export function PhotocardStudio({
     imageOffsetY: 0,
     logoUrl: "/logo.png",
     logoPosition: "top-right",
+    adImageUrl: "",
     primaryColor: PHOTOCARD_PRESETS[0].primary,
     accentColor: PHOTOCARD_PRESETS[0].accent,
     textColor: PHOTOCARD_PRESETS[0].text,
     badgeTextColor: PHOTOCARD_PRESETS[0].badgeText,
     surfaceBgColor: PHOTOCARD_PRESETS[0].cardBg,
   });
+
+  const [ads, setAds] = React.useState<PhotocardAdOption[]>(adOptions);
+  const [selectedAdId, setSelectedAdId] = React.useState("");
+  const [showQuickAdUpload, setShowQuickAdUpload] = React.useState(false);
+  const [newAdName, setNewAdName] = React.useState("");
+  const [newAdImageUrl, setNewAdImageUrl] = React.useState("");
+  const [savingAd, setSavingAd] = React.useState(false);
+  const [adError, setAdError] = React.useState("");
 
   const [selectedNewsId, setSelectedNewsId] = React.useState(firstNews?.id || "");
   const [activePreset, setActivePreset] = React.useState(PHOTOCARD_PRESETS[0].id);
@@ -187,15 +207,79 @@ export function PhotocardStudio({
   };
 
   const buildSelfContainedSvg = async () => {
-    const [embeddedImg, embeddedLogo] = await Promise.all([
+    const [embeddedImg, embeddedLogo, embeddedAd] = await Promise.all([
       imageUrlToDataUrl(data.imageUrl),
       data.logoUrl ? imageUrlToDataUrl(data.logoUrl) : Promise.resolve(""),
+      data.adImageUrl ? imageUrlToDataUrl(data.adImageUrl) : Promise.resolve(""),
     ]);
     return buildPhotocardSvg({
       ...data,
       imageUrl: embeddedImg,
       logoUrl: embeddedLogo,
+      adImageUrl: embeddedAd,
     });
+  };
+
+  const handleSelectAd = (adId: string) => {
+    setSelectedAdId(adId);
+    if (!adId) {
+      update("adImageUrl", "");
+      return;
+    }
+    const found = ads.find((a) => a.id === adId);
+    update("adImageUrl", found?.imageUrl || "");
+  };
+
+  const handleQuickSaveAd = async () => {
+    const trimmedName = newAdName.trim();
+    if (!trimmedName) {
+      setAdError("Enter an ad name.");
+      return;
+    }
+    if (!newAdImageUrl.trim()) {
+      setAdError("Upload a banner image first.");
+      return;
+    }
+    setAdError("");
+    setSavingAd(true);
+    try {
+      const res = await fetch("/api/admin/ads", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: trimmedName,
+          position: "PHOTOCARD_BOTTOM",
+          type: "IMAGE",
+          imageUrl: newAdImageUrl.trim(),
+          linkUrl: "",
+          isActive: true,
+          order: 1,
+        }),
+      });
+      const json = (await res.json()) as {
+        item?: { id: string; name: string; imageUrl: string | null };
+        error?: string;
+      };
+      if (!res.ok || !json.item || !json.item.imageUrl) {
+        setAdError(json.error || "Failed to save ad banner.");
+        return;
+      }
+      const created: PhotocardAdOption = {
+        id: json.item.id,
+        name: json.item.name,
+        imageUrl: json.item.imageUrl,
+      };
+      setAds((prev) => [created, ...prev]);
+      setSelectedAdId(created.id);
+      update("adImageUrl", created.imageUrl);
+      setNewAdName("");
+      setNewAdImageUrl("");
+      setShowQuickAdUpload(false);
+    } catch {
+      setAdError("Network error while saving ad.");
+    } finally {
+      setSavingAd(false);
+    }
   };
 
   const handleDownloadSvg = async () => {
@@ -660,6 +744,116 @@ export function PhotocardStudio({
                     e.target.value = "";
                   }}
                 />
+              </div>
+            </div>
+
+            {/* Bottom Ad Banner (1080×150) */}
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-[#475569]">
+                  <Megaphone className="h-3.5 w-3.5 text-[#DC2626]" />
+                  <span>Bottom Ad Banner</span>
+                </div>
+                <span className="rounded-full bg-[#F1F5F9] px-2 py-0.5 text-[10px] font-medium text-[#475569]">
+                  1080 × 150 px
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleSelectAd("")}
+                  className={`flex items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    !selectedAdId
+                      ? "border-[#0F172A] bg-[#0F172A] font-semibold text-white"
+                      : "border-[#E2E8F0] bg-[#F8FAFC] text-[#475569] hover:border-[#94A3B8]"
+                  }`}
+                >
+                  <span>No Ad (Default Layout)</span>
+                  {!selectedAdId && <span className="text-[10px] opacity-80">Active</span>}
+                </button>
+
+                {ads.map((ad) => {
+                  const active = selectedAdId === ad.id;
+                  return (
+                    <button
+                      key={ad.id}
+                      type="button"
+                      onClick={() => handleSelectAd(ad.id)}
+                      className={`overflow-hidden rounded-lg border text-left transition ${
+                        active
+                          ? "border-[#0F172A] ring-2 ring-[#0F172A]/20"
+                          : "border-[#E2E8F0] hover:border-[#94A3B8]"
+                      }`}
+                    >
+                      <div className="h-[46px] w-full overflow-hidden bg-[#F1F5F9]">
+                        <img
+                          src={ad.imageUrl}
+                          alt={ad.name}
+                          className="h-full w-full object-cover"
+                        />
+                      </div>
+                      <div
+                        className={`flex items-center justify-between px-2.5 py-1.5 text-[11px] ${
+                          active
+                            ? "bg-[#0F172A] font-semibold text-white"
+                            : "bg-white text-[#334155]"
+                        }`}
+                      >
+                        <span className="truncate">{ad.name}</span>
+                        {active && <span className="ml-2 shrink-0 text-[10px]">Selected</span>}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-[#F1F5F9] pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowQuickAdUpload((prev) => !prev);
+                    setAdError("");
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#CBD5E1] bg-[#F8FAFC] px-3 py-2 text-xs font-medium text-[#334155] transition hover:border-[#0F172A] hover:text-[#0F172A]"
+                >
+                  {showQuickAdUpload ? (
+                    <>
+                      <X className="h-3.5 w-3.5" /> Close Quick Upload
+                    </>
+                  ) : (
+                    <>
+                      <Plus className="h-3.5 w-3.5" /> Quick Upload Photocard Ad
+                    </>
+                  )}
+                </button>
+
+                {showQuickAdUpload && (
+                  <div className="mt-3 space-y-2.5 rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-3">
+                    <input
+                      type="text"
+                      value={newAdName}
+                      onChange={(e) => setNewAdName(e.target.value)}
+                      placeholder="Ad name (e.g. Sponsor Name)"
+                      className="w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs outline-none focus:border-[#0F172A]"
+                    />
+                    <ImageUploader
+                      value={newAdImageUrl}
+                      onChange={setNewAdImageUrl}
+                      label="Upload Ad Banner (Recommended: 1080×150 px)"
+                    />
+                    {adError && <p className="text-[11px] text-[#DC2626]">{adError}</p>}
+                    <button
+                      type="button"
+                      disabled={savingAd}
+                      onClick={handleQuickSaveAd}
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#1E293B] disabled:opacity-60"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                      {savingAd ? "Saving..." : "Save & Apply Ad"}
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

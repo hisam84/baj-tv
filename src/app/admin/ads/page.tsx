@@ -72,9 +72,15 @@ export default function AdminAdsPage() {
             <option value="HOME_MID">Homepage Mid</option>
             <option value="ARTICLE_INLINE">Article Inline</option>
             <option value="FOOTER_BANNER">Footer Banner</option>
+            <option value="PHOTOCARD_BOTTOM">Photocard Bottom (1080×150)</option>
           </select>
+          {position === "PHOTOCARD_BOTTOM" && (
+            <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] text-amber-800">
+              Recommended size: <strong>1080 × 150 px</strong> (slim horizontal strip for photocard footer).
+            </p>
+          )}
           <input value={linkUrl} onChange={(e) => setLinkUrl(e.target.value)} placeholder="Destination URL" className="w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm outline-none" />
-          <ImageUploader value={imageUrl} onChange={setImageUrl} label="Banner Image" />
+          <ImageUploader value={imageUrl} onChange={setImageUrl} label={position === "PHOTOCARD_BOTTOM" ? "Photocard Ad Banner (1080×150)" : "Banner Image"} />
           <button type="submit" className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0F172A] px-4 py-2 text-xs font-semibold text-white">
             <Plus className="h-3.5 w-3.5" /> Save Ad Slot
           </button>
@@ -87,7 +93,14 @@ export default function AdminAdsPage() {
                 <img src={ad.imageUrl} alt={ad.name} className="h-16 w-32 rounded object-cover border border-[#E2E8F0]" />
               )}
               <div className="flex-1">
-                <div className="font-semibold text-[#0F172A]">{ad.name}</div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-semibold text-[#0F172A]">{ad.name}</span>
+                  {ad.position === "PHOTOCARD_BOTTOM" && (
+                    <span className="rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[10px] font-semibold text-[#DC2626] border border-[#FECACA]">
+                      Photocard 1080×150
+                    </span>
+                  )}
+                </div>
                 <div className="text-xs text-[#64748B]">{ad.position} · {ad.linkUrl || "No link"}</div>
               </div>
               <button type="button" onClick={() => handleDelete(ad.id)} className="rounded p-1.5 text-[#64748B] hover:bg-red-50 hover:text-[#DC2626]">

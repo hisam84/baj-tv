@@ -75,6 +75,7 @@ export const adSlotSchema = z.object({
     "HOME_MID",
     "ARTICLE_INLINE",
     "FOOTER_BANNER",
+    "PHOTOCARD_BOTTOM",
   ]),
   type: z.enum(["IMAGE", "HTML"]).default("IMAGE"),
   imageUrl: z.string().optional().nullable(),
